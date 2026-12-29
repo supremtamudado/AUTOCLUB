@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AUTOCLUB - Painel Admin</title>
+<style>
+  :root{
+    --bg:#0b0f19;--sidebar:#0e1320;--card:#131a29;--card-hover:#172033;
+    --line:#1e293b;--txt:#f8fafc;--mut:#94a3b8;--blue:#2563eb;
+    --blue-soft:rgba(37,99,235,.15);--ok:#10b981;--ok-soft:rgba(16,185,129,.15);
+    --bad:#ef4444;--bad-soft:rgba(239,68,68,.15);--warn:#f59e0b;
+    --warn-soft:rgba(245,158,11,.15);--r:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;font-size:13px}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer;border:0;background:none}
+  svg{width:17px;height:17px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  #adminAuth{position:fixed;inset:0;background:radial-gradient(circle at top,#172554 0%,#0b0f19 65%);display:flex;align-items:center;justify-content:center;padding:16px;z-index:100}
+  #adminAuth .box{background:var(--card);border:1px solid var(--line);width:100%;max-width:380px;border-radius:16px;padding:28px 24px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+  #adminAuth .logo{display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px;font-weight:800;margin-bottom:4px}
+  #adminAuth p{color:var(--mut);font-size:12px;text-align:center;margin-bottom:20px;line-height:1.5}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:11.5px;color:var(--mut);margin-bottom:5px;font-weight:500}
+  .field input,.field textarea,.field select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#0b0f19;color:var(--txt);font-size:13px;outline:none}
+  .field input:focus,.field textarea:focus,.field select:focus{border-color:var(--blue)}
+  .err{background:var(--bad-soft);color:#fca5a5;border:1px solid rgba(239,68,68,.3);padding:9px 12px;border-radius:9px;font-size:12px;margin-bottom:12px;display:none}
+  .err.on{display:block}
+
+  .btn{background:var(--blue);color:#fff;padding:9px 14px;border-radius:9px;font-weight:600;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+  .btn:hover{opacity:.9}
+  .btn.full{width:100%}
+  .btn.ghost{background:#0b0f19;color:var(--txt);border:1px solid var(--line)}
+  .btn.ghost:hover{background:var(--card-hover)}
+  .btn.ok{background:var(--ok)}
+  .btn.bad{background:var(--bad)}
+  .btn.warn{background:var(--warn);color:#0b0f19}
+  .btn.sm{padding:6px 10px;font-size:11.5px;border-radius:7px}
+
+  #panel{display:none;min-height:100vh}
+  .app{display:grid;grid-template-columns:235px 1fr;min-height:100vh}
+
+  aside{background:var(--sidebar);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px;position:sticky;top:0;height:100vh;overflow-y:auto}
+  .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px;font-size:17px;font-weight:800}
+  .brand .dot{width:28px;height:28px;border-radius:8px;background:var(--blue);display:flex;align-items:center;justify-content:center;color:#fff}
+  .nav{display:flex;flex-direction:column;gap:4px;flex:1}
+  .tab{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;color:var(--mut);font-weight:500;font-size:13px;text-align:left;width:100%}
+  .tab:hover{color:var(--txt);background:rgba(255,255,255,.04)}
+  .tab.on{background:var(--blue);color:#fff;font-weight:600}
+
+  .admin-footer-wrap{position:relative;margin-top:16px}
+  .admin-footer{padding:10px;border-radius:10px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .admin-trigger{flex:1;display:flex;align-items:center;gap:9px;min-width:0;text-align:left;padding:2px;border-radius:8px}
+  .admin-trigger:hover{background:rgba(255,255,255,.04)}
+  .admin-info{display:flex;align-items:center;gap:9px;min-width:0}
+  .avatar{width:34px;height:34px;border-radius:99px;background:#1e293b;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:#e2e8f0;flex-shrink:0;border:1px solid #334155;object-fit:cover}
+  .admin-info b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .admin-info small{display:block;color:var(--mut);font-size:11px}
+
+  .acct-popover{
+    position:fixed;left:247px;bottom:16px;width:270px;
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.65);z-index:80;display:none;
+  }
+  .acct-popover.on{display:block}
+  .acct-popover label{display:block;font-size:11px;color:var(--mut);margin-bottom:5px}
+  .acct-popover select{width:100%;background:#0b0f19;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px;margin-bottom:10px}
+  .acct-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+
+  .main{display:flex;flex-direction:column;min-width:0}
+  .topbar{height:62px;border-bottom:1px solid var(--line);background:rgba(11,15,25,.9);backdrop-filter:blur(8px);padding:0 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:20}
+  .search-wrap{position:relative;flex:1;max-width:340px}
+  .search-wrap svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--mut);width:15px;height:15px}
+  .search-wrap input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 12px 8px 34px;font-size:12.5px;color:var(--txt);outline:none}
+  .search-wrap input:focus{border-color:var(--blue)}
+  .top-acts{display:flex;align-items:center;gap:8px}
+  .icon-btn{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--mut);display:flex;align-items:center;justify-content:center}
+  .icon-btn:hover{color:var(--txt);background:var(--card-hover)}
+  .menu-toggle{display:none}
+
+  .content{padding:22px;max-width:1380px;width:100%;margin:0 auto}
+  .page-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+  .page-head h1{font-size:22px;font-weight:700}
+  .page-head p{color:var(--mut);font-size:12.5px;margin-top:2px}
+
+  .view{display:none}
+  .view.on{display:block}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;min-height:108px}
+  .stat-top{display:flex;align-items:flex-start;justify-content:space-between}
+  .stat-top small{color:var(--mut);font-size:12px}
+  .stat-ico{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+  .stat-ico.blue{background:var(--blue-soft);color:#60a5fa}
+  .stat-ico.green{background:var(--ok-soft);color:#34d399}
+  .stat-ico.amber{background:var(--warn-soft);color:#fbbf24}
+  .stat-val{font-size:24px;font-weight:700;margin:6px 0 4px}
+  .stat-bot{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mut)}
+  .up{color:#34d399}
+
+  .dash-grid{display:grid;grid-template-columns:1.65fr 1fr;gap:16px;margin-bottom:16px}
+  .dash-bottom{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:16px}
+  .dash-grid .card,.dash-bottom .card,.grid2 .card{margin-bottom:0}
+  .card h2{font-size:15px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+  .sub{font-size:12px;color:var(--mut);margin-bottom:14px}
+
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:680px}
+  th,td{padding:10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+  th{color:var(--mut);font-weight:600;font-size:11.5px;white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  tr:hover td{background:rgba(255,255,255,.02)}
+  .user-cell{display:flex;align-items:center;gap:10px}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:#cbd5e1}
+  .empty{text-align:center;color:var(--mut);padding:24px 10px;font-size:12.5px}
+  .row-acts{display:flex;flex-wrap:wrap;gap:6px}
+
+  .veh-thumb{width:68px;height:46px;border-radius:8px;object-fit:cover;background:#0b0f19;border:1px solid var(--line);display:block}
+  .badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:600;background:var(--blue-soft);color:#60a5fa;white-space:nowrap}
+  .badge.ok{background:var(--ok-soft);color:#34d399}
+  .badge.bad{background:var(--bad-soft);color:#f87171}
+  .badge.warn{background:var(--warn-soft);color:#fbbf24}
+
+  .radio-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .radio-opt{display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:#0b0f19;cursor:pointer;font-size:11.5px}
+  .radio-opt input{margin-top:2px;accent-color:var(--blue)}
+  .radio-opt b{display:block;font-size:12px}
+  .radio-opt span{color:var(--mut);font-size:10.5px}
+  .type-pills{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .pill{padding:4px 12px;border-radius:99px;font-size:11px;font-weight:600;border:1px solid var(--line);background:#0b0f19;color:var(--mut)}
+  .pill.active.info{background:var(--blue-soft);color:#60a5fa;border-color:#2563eb}
+  .pill.active.urgente{background:var(--bad-soft);color:#f87171;border-color:#ef4444}
+  .pill.active.alerta{background:var(--warn-soft);color:#fbbf24;border-color:#f59e0b}
+
+  .feed-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .feed-item:last-child{border-bottom:0;padding-bottom:0}
+  .feed-item b{font-size:12.5px;display:block}
+  .feed-item small{color:var(--mut);font-size:11.5px}
+  .rank-pos{width:24px;height:24px;border-radius:7px;background:#0b0f19;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;color:#fbbf24}
+
+  .qr-preview{border:1px dashed var(--line);border-radius:12px;padding:14px;text-align:center;background:#0b0f19;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;margin-top:12px;color:var(--mut)}
+  .qr-preview img{max-width:190px;max-height:190px;border-radius:10px;background:#fff;padding:6px}
+
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .search-input{flex:1;min-width:210px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;font-size:12.5px;background:#0b0f19;color:var(--txt);outline:none}
+
+  .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,.75);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px;z-index:150}
+  .modal-backdrop.on{display:flex}
+  .modal{background:var(--card);border:1px solid var(--line);border-radius:16px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;padding:22px;box-shadow:0 25px 70px rgba(0,0,0,.65)}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .modal-head h3{font-size:17px;font-weight:700}
+  .modal-img-box{width:100%;height:175px;border-radius:12px;border:1px dashed var(--line);background:#0b0f19;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:12px}
+  .modal-img-box img{width:100%;height:100%;object-fit:cover}
+  .modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+
+  .toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-120px);background:#1e293b;border:1px solid #334155;color:#fff;padding:10px 18px;border-radius:10px;z-index:200;transition:transform .25s;font-size:12.5px;font-weight:600}
+  .toast.on{transform:translateX(-50%) translateY(0)}
+
+  @media(max-width:1180px){.dash-bottom{grid-template-columns:1fr}}
+  @media(max-width:1080px){.stats{grid-template-columns:repeat(2,1fr)}.dash-grid{grid-template-columns:1fr}}
+  @media(max-width:820px){
+    .app{grid-template-columns:1fr}
+    aside{position:fixed;left:-260px;top:0;bottom:0;width:245px;z-index:50;transition:left .2s}
+    aside.open{left:0}
+    .acct-popover{left:12px;bottom:84px}
+    .menu-toggle{display:flex}
+    .grid2,.grid3{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<div id="adminAuth">
+  <div class="box">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" style="color:#3b82f6;width:24px;height:24px"><path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/></svg>
+      AUTOCLUB ADMIN
+    </div>
+    <p>Acesso restrito ao painel<br><b>admin@autoclub.com</b> / <b>admin123</b></p>
+    <div class="err" id="authErr">E-mail ou senha incorretos.</div>
+    <form id="loginForm">
+      <div class="field"><label>E-mail</label><input id="aEmail" type="email" required value="admin@autoclub.com"></div>
+      <div class="field"><label>Senha</label><input id="aPass" type="password" required placeholder="admin123"></div>
+      <button class="btn full" type="submit">Entrar no Painel</button>
+    </form>
+  </div>
+</div>
+
+<div id="panel">
+  <div class="app">
+    <aside id="sidebar">
+      <div class="brand">
+        <div class="dot"><svg viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/></svg></div>
+        <span>AUTOCLUB</span>
+      </div>
+      <nav class="nav">
+        <button class="tab on" data-tab="dashboard"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Dashboard</button>
+        <button class="tab" data-tab="users"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>Usuários</button>
+        <button class="tab" data-tab="vehicles"><svg viewBox="0 0 24 24"><path d="M5 17h14M6 17l1.5-5h9L18 17"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="16.5" cy="17.5" r="1.5"/></svg>Carros / Motos</button>
+        <button class="tab" data-tab="queue"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Fila de Espera</button>
+        <button class="tab" data-tab="locks"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Bloqueios (Aprovar)</button>
+        <button class="tab" data-tab="qrcode"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>QR Codes</button>
+        <button class="tab" data-tab="withdrawals"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Saques</button>
+        <button class="tab" data-tab="deposits"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg>Depósitos</button>
+        <button class="tab" data-tab="logs"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Logs</button>
+      </nav>
+
+      <div class="admin-footer-wrap">
+        <div class="admin-footer">
+          <button class="admin-trigger" id="btnAcctPopover" type="button" title="Gerenciar contas">
+            <div class="admin-info">
+              <img id="sideAvatar" class="avatar" src="" alt="" style="display:none">
+              <div id="sideAvatarFallback" class="avatar">AD</div>
+              <div><b id="sideAcctName">Admin Master</b><small id="sideAcctRole">Dono</small></div>
+            </div>
+          </button>
+          <button class="icon-btn" id="btnExit" title="Sair"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- POPOVER DE CONTAS AO CLICAR EM ADMIN MASTER -->
+    <div class="acct-popover" id="acctPopover">
+      <label for="acctSelect">Conta selecionada</label>
+      <select id="acctSelect"></select>
+      <div class="acct-grid">
+        <button class="btn ok sm" id="btnEnterAcct" type="button">Entrar</button>
+        <button class="btn ghost sm" id="btnNewAcct" type="button">+ Conta</button>
+        <button class="btn warn sm" id="btnEditAcct" type="button">Editar</button>
+        <button class="btn bad sm" id="btnDelAcct" type="button">Excluir</button>
+      </div>
+    </div>
+
+    <div class="main">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:10px;flex:1">
+          <button class="icon-btn menu-toggle" id="btnMenu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+            <input id="globalSearch" placeholder="Buscar no painel...">
+          </div>
+        </div>
+        <div class="top-acts">
+          <button class="icon-btn" id="btnRefresh" title="Atualizar tudo"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+        </div>
+      </header>
+
+      <div class="content">
+        <!-- DASHBOARD -->
+        <section class="view on" id="v-dashboard">
+          <div class="page-head">
+            <div><h1>Dashboard</h1><p id="dashGreeting">Olá, Administrador</p></div>
+            <span class="badge ok" id="activeSessionBadge">Sessão ativa: admin@autoclub.com</span>
+          </div>
+
+          <div class="stats">
+            <div class="stat"><div class="stat-top"><small>Total de Usuários</small><div class="stat-ico blue"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div></div><div class="stat-val" id="dUsers">0</div><div class="stat-bot"><span class="up">Cadastrados</span><span>Base local</span></div></div>
+            <div class="stat"><div class="stat-top"><small>Usuários Ativos</small><div class="stat-ico green"><svg viewBox="0 0 24 24"><path d="M17 11l2 2 4-4"/><circle cx="9" cy="7" r="4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/></svg></div></div><div class="stat-val" id="dActive">0</div><div class="stat-bot"><span class="up">Sem bloqueio</span><span>Online</span></div></div>
+            <div class="stat"><div class="stat-top"><small>Saldo em Caixa</small><div class="stat-ico green"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></div></div><div class="stat-val" id="dBal">R$ 0,00</div><div class="stat-bot"><span>Saldo disponível</span><span>Caixa</span></div></div>
+            <div class="stat"><div class="stat-top"><small>Pessoas na Fila</small><div class="stat-ico amber"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div></div><div class="stat-val" id="dQueue">0</div><div class="stat-bot"><span id="dLocksHint">0 em bloqueio</span><span>Fila</span></div></div>
+          </div>
+
+          <div class="dash-grid">
+            <div class="card">
+              <h2>Usuários e Cargos (Dono, Designer, Suporte)</h2>
+              <div class="sub">Clique em <b>Editar</b> em qualquer usuário para alterar cargo, saldo, foto ou senha.</div>
+              <div class="table-wrap">
+                <table style="min-width:560px">
+                  <thead><tr><th>Usuário</th><th>E-mail</th><th>Cargo</th><th>Saldo</th><th>Ações</th></tr></thead>
+                  <tbody id="dashUsersTbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>Enviar Aviso / Notificação</h2>
+              <div class="sub">Envia aviso para o painel ou para todos os usuários.</div>
+              <form id="notifForm">
+                <div class="field"><label>Título do Aviso</label><input id="nTitle" required placeholder="Ex: Manutenção agendada às 23h"></div>
+                <div class="field"><label>Mensagem</label><textarea id="nMsg" rows="3" required placeholder="Escreva o comunicado..."></textarea></div>
+                <div class="radio-row">
+                  <label class="radio-opt"><input type="radio" name="nTarget" value="Todos" checked><div><b>Todo o Sistema</b><span>Todos os usuários</span></div></label>
+                  <label class="radio-opt"><input type="radio" name="nTarget" value="Painel Admin"><div><b>Painel Admin</b><span>Apenas Staff</span></div></label>
+                </div>
+                <div class="type-pills" id="nTypePills">
+                  <button type="button" class="pill active info" data-type="Informativo">Informativo</button>
+                  <button type="button" class="pill urgente" data-type="Urgente">Urgente</button>
+                  <button type="button" class="pill alerta" data-type="Alerta">Alerta</button>
+                </div>
+                <button class="btn full" type="submit"><svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>Enviar Notificação</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="dash-bottom">
+            <div class="card">
+              <h2>Ranking: Mais Carros Comprados</h2>
+              <div class="sub">Quem mais adquiriu/alugou veículos na plataforma.</div>
+              <div id="rankingList"></div>
+            </div>
+            <div class="card">
+              <h2>Últimos Avisos Enviados</h2>
+              <div class="sub">Histórico recente da Central de Avisos.</div>
+              <div id="notifList"></div>
+            </div>
+            <div class="card">
+              <h2>Atividade Recente</h2>
+              <div class="sub">Últimos eventos registrados.</div>
+              <div id="recentLogs"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- USUÁRIOS -->
+        <section class="view" id="v-users">
+          <div class="page-head">
+            <div><h1>Usuários Cadastrados</h1><p>Edite qualquer usuário, troque a foto/avatar, entre na conta ou baixe o PDF individual.</p></div>
+            <button class="btn ok" id="btnAddUser">+ Novo Usuário</button>
+          </div>
+          <div class="card">
+            <div class="toolbar"><input class="search-input" id="searchUsers" placeholder="Buscar por nome, e-mail, CPF ou cargo..."></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Usuário / ID</th><th>E-mail</th><th>Senha real</th><th>Cargo</th><th>CPF / Tel</th><th>Saldo</th><th>Carros</th><th>Ações</th></tr></thead>
+                <tbody id="usersTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- CARROS / MOTOS -->
+        <section class="view" id="v-vehicles">
+          <div class="page-head">
+            <div><h1>Catálogo (Carros / Motos)</h1><p>Sincronizado com o <code>index.html</code>: foto, descrição, categoria, custo e valor da diária.</p></div>
+            <div class="row-acts">
+              <button class="btn ghost" id="btnSyncVeh">Restaurar padrão do index</button>
+              <button class="btn ok" id="btnAddVeh">+ Novo Carro / Moto</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Foto</th><th>Tipo</th><th>Veículo</th><th>Descrição</th><th>Custa</th><th>Valor que dá (Diária)</th><th>Lucro est.</th><th>Ações</th></tr></thead>
+                <tbody id="vehTbody"></tbody>
+              </table>
+              <div class="empty" id="vehEmpty" style="display:none">Nenhum veículo cadastrado.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- FILA -->
+        <section class="view" id="v-queue">
+          <div class="page-head"><div><h1>Fila Geral de Veículos</h1><p>Envie para bloqueio ou remova da fila.</p></div></div>
+          <div class="card">
+            <div class="table-wrap">
+              <table><thead><tr><th>Posição</th><th>Usuário</th><th>Veículo</th><th>Data</th><th>Ações</th></tr></thead><tbody id="queueTbody"></tbody></table>
+              <div class="empty" id="queueEmpty" style="display:none">Nenhum veículo na fila.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- BLOQUEIOS -->
+        <section class="view" id="v-locks">
+          <div class="page-head"><div><h1>Tela de Bloqueio — Aprovação</h1><p>Aprove e libere contas que pagaram os 5 créditos.</p></div></div>
+          <div class="card">
+            <div class="table-wrap">
+              <table><thead><tr><th>ID</th><th>Usuário</th><th>Veículo</th><th>Pagamento (5 cr.)</th><th>Status</th><th>Ações</th></tr></thead><tbody id="locksTbody"></tbody></table>
+              <div class="empty" id="locksEmpty" style="display:none">Ninguém em tela de bloqueio.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- QR CODES -->
+        <section class="view" id="v-qrcode">
+          <div class="page-head"><div><h1>QR Codes</h1><p>Envie foto do dispositivo ou cole um link.</p></div></div>
+          <div class="grid2">
+            <div class="card">
+              <h2>QR Code Geral</h2>
+              <form id="qrForm">
+                <div class="field"><label>Link (Imagem ou HTTPS)</label><input id="qrUrl" placeholder="https://..."></div>
+                <div class="field"><label>Ou enviar foto do dispositivo</label><input id="qrFile" type="file" accept="image/*"></div>
+                <div class="field"><label>Modo</label><select id="qrMode"><option value="image">Imagem direta / Upload</option><option value="link">Link HTTPS (gera QR)</option></select></div>
+                <div class="field"><label>Observação / Chave</label><textarea id="qrNote" rows="2"></textarea></div>
+                <button class="btn ok" type="submit">Salvar QR Geral</button>
+              </form>
+              <div class="qr-preview" id="qrPreview"></div>
+            </div>
+            <div class="card">
+              <h2>QR Code da Tela de Bloqueio</h2>
+              <form id="qrLockForm">
+                <div class="field"><label>Link (Imagem ou HTTPS)</label><input id="qrLockUrl" placeholder="https://..."></div>
+                <div class="field"><label>Ou enviar foto do dispositivo</label><input id="qrLockFile" type="file" accept="image/*"></div>
+                <div class="field"><label>Modo</label><select id="qrLockMode"><option value="image">Imagem direta / Upload</option><option value="link">Link HTTPS (gera QR)</option></select></div>
+                <div class="field"><label>Instrução</label><textarea id="qrLockNote" rows="2"></textarea></div>
+                <button class="btn ok" type="submit">Salvar QR de Bloqueio</button>
+              </form>
+              <div class="qr-preview" id="qrLockPreview"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="v-withdrawals"><div class="page-head"><div><h1>Saques + Histórico</h1></div></div><div class="card"><div class="table-wrap"><table><thead><tr><th>ID</th><th>Usuário</th><th>Valor</th><th>Status</th><th>Ações</th></tr></thead><tbody id="wdTbody"></tbody></table><div class="empty" id="wdEmpty" style="display:none">Nenhum saque.</div></div></div></section>
+        <section class="view" id="v-deposits"><div class="page-head"><div><h1>Depósitos + Histórico</h1></div></div><div class="card"><div class="table-wrap"><table><thead><tr><th>ID</th><th>Usuário</th><th>Valor</th><th>Status</th><th>Ações</th></tr></thead><tbody id="depTbody"></tbody></table><div class="empty" id="depEmpty" style="display:none">Nenhum depósito.</div></div></div></section>
+        <section class="view" id="v-logs"><div class="page-head"><div><h1>Logs do Sistema</h1></div></div><div class="card"><div class="toolbar"><select id="logPurgeCount" style="padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#0b0f19"></select><button class="btn bad sm" id="btnPurgeLogs">Apagar logs selecionados</button></div><div class="table-wrap"><table><thead><tr><th>Hora</th><th>Tipo</th><th>Detalhe</th></tr></thead><tbody id="logsTbody"></tbody></table></div></div></section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR / CRIAR CARRO OU MOTO -->
+<div class="modal-backdrop" id="vehModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="vehModalTitle">Editar Carro / Moto</h3>
+      <button class="btn ghost sm" onclick="closeModal('vehModal')">Fechar</button>
+    </div>
+    <div class="modal-img-box"><img id="vmImgPreview" src="" alt="Prévia do veículo"></div>
+    <form id="vehForm">
+      <input type="hidden" id="vmIndex">
+      <div class="grid3">
+        <div class="field"><label>Tipo</label><select id="vmKind"><option value="Carro">Carro</option><option value="Moto">Moto</option></select></div>
+        <div class="field"><label>Categoria (index)</label><select id="vmCat"><option value="Esportivo">Esportivo</option><option value="SUV">SUV</option><option value="Sedãs">Sedãs</option><option value="Elétrico">Elétrico</option></select></div>
+        <div class="field"><label>Modelo / Ano</label><input id="vmModel" placeholder="Ex: Hatch 2023"></div>
+      </div>
+      <div class="field"><label>Nome do Veículo</label><input id="vmName" required placeholder="Ex: Volkswagen Golf GTI"></div>
+      <div class="field"><label>Descrição completa</label><textarea id="vmDesc" rows="3" placeholder="Detalhes do veículo..."></textarea></div>
+      <div class="grid3">
+        <div class="field"><label>Valor que custa (R$)</label><input id="vmCost" type="number" step="0.01" required></div>
+        <div class="field"><label>Valor que dá / Diária (R$)</label><input id="vmPrice" type="number" step="0.01" required></div>
+        <div class="field"><label>Lucro estimado (R$)</label><input id="vmProfit" type="number" step="0.01" required></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>URL da foto</label><input id="vmPhotoUrl" placeholder="https://..."></div>
+        <div class="field"><label>Ou enviar foto (arquivo)</label><input id="vmPhotoFile" type="file" accept="image/*"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn ghost" onclick="closeModal('vehModal')">Cancelar</button>
+        <button type="submit" class="btn ok">Salvar Veículo</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL EDITAR / CRIAR USUÁRIO -->
+<div class="modal-backdrop" id="userModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="userModalTitle">Editar Usuário</h3>
+      <button class="btn ghost sm" onclick="closeModal('userModal')">Fechar</button>
+    </div>
+    <div class="modal-img-box" style="height:120px"><img id="umPhotoPreview" src="" alt="Avatar" style="width:90px;height:90px;border-radius:99px"></div>
+    <form id="userForm">
+      <input type="hidden" id="umOriginalId">
+      <div class="grid2">
+        <div class="field"><label>Nome</label><input id="umName" required></div>
+        <div class="field"><label>Cargo</label>
+          <select id="umRole">
+            <option value="Dono">Dono</option>
+            <option value="Designer">Designer</option>
+            <option value="Suporte">Suporte</option>
+            <option value="Usuário">Usuário</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>E-mail</label><input id="umEmail" type="email" required></div>
+        <div class="field"><label>Senha real</label><input id="umPass" required></div>
+      </div>
+      <div class="grid3">
+        <div class="field"><label>CPF</label><input id="umCpf"></div>
+        <div class="field"><label>Telefone</label><input id="umPhone"></div>
+        <div class="field"><label>Saldo (R$)</label><input id="umBalance" type="number" step="0.01" value="0"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Carros comprados</label><input id="umCarsCount" type="number" min="0" value="0"></div>
+        <div class="field"><label>Foto / Avatar (URL)</label><input id="umPhotoUrl" placeholder="https://..."></div>
+      </div>
+      <div class="field"><input id="umPhotoFile" type="file" accept="image/*"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn ghost" onclick="closeModal('userModal')">Cancelar</button>
+        <button type="submit" class="btn ok">Salvar Usuário</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL CONTA ADMIN -->
+<div class="modal-backdrop" id="acctModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="acctModalTitle">Conta do Painel</h3>
+      <button class="btn ghost sm" onclick="closeModal('acctModal')">Fechar</button>
+    </div>
+    <form id="acctForm">
+      <input type="hidden" id="acIndex">
+      <div class="grid2">
+        <div class="field"><label>Nome</label><input id="acName" required></div>
+        <div class="field"><label>Cargo</label><select id="acRole"><option value="Dono">Dono</option><option value="Designer">Designer</option><option value="Suporte">Suporte</option></select></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>E-mail</label><input id="acEmail" type="email" required></div>
+        <div class="field"><label>Senha</label><input id="acPass" required></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Foto (URL)</label><input id="acPhotoUrl" placeholder="https://..."></div>
+        <div class="field"><label>Ou enviar foto</label><input id="acPhotoFile" type="file" accept="image/*"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn ghost" onclick="closeModal('acctModal')">Cancelar</button>
+        <button type="submit" class="btn ok">Salvar Conta</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY='autoclub_v3', QUEUE_KEY='autoclub_queue_v1', LOCK_KEY='autoclub_lock_v1';
+const QR_KEY='autoclub_qrcode_v1', QR_LOCK_KEY='autoclub_qrcode_lock_v1';
+const VEH_KEY='autoclub_vehicles_v1', WD_KEY='autoclub_withdrawals_v1', DEP_KEY='autoclub_deposits_v1', LOG_KEY='autoclub_logs_v1';
+const NOTIF_KEY='autoclub_notifications_v1', ACCT_KEY='autoclub_admin_accounts_v1', SESSION_KEY='autoclub_active_session_v1';
+const ADMIN_EMAIL='admin@autoclub.com', ADMIN_PASS='admin123';
+
+const DEFAULT_VEHICLES=[
+  {id:'golf',kind:'Carro',name:'Volkswagen Golf GTI',model:'Hatch 2023',cat:'Esportivo',desc:'Hatch esportivo compacto, ágil e econômico no dia a dia.',cost:0,price:5,profit:0,photo:'https://images.unsplash.com/photo-1590362891991-f776e747a588?w=800'},
+  {id:'compass',kind:'Carro',name:'Jeep Compass Limited',model:'SUV 2023',cat:'SUV',desc:'SUV familiar com tração e conforto para viagens longas.',cost:0,price:5,profit:0,photo:'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?w=800'},
+  {id:'macan',kind:'Carro',name:'Porsche Macan S',model:'SUV 2023',cat:'SUV',desc:'SUV esportivo com suspensão adaptativa e interior de luxo.',cost:0,price:10,profit:0,photo:'https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?w=800'},
+  {id:'sedan',kind:'Carro',name:'Mercedes Classe C',model:'Sedã 2024',cat:'Sedãs',desc:'Sedã executivo com conforto, tecnologia embarcada e acabamento refinado.',cost:0,price:10,profit:0,photo:'https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?w=800'},
+  {id:'e-tron',kind:'Carro',name:'Audi e-tron GT',model:'Elétrico 2024',cat:'Elétrico',desc:'Grand turismo 100% elétrico com tração integral e carregamento rápido.',cost:0,price:10,profit:0,photo:'https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?w=800'},
+  {id:'m4',kind:'Carro',name:'BMW M4 Competition',model:'Coupé 2024',cat:'Esportivo',desc:'Coupé esportivo de alta performance, motor de seis cilindros em linha.',cost:0,price:15,profit:0,photo:'https://images.unsplash.com/photo-1617814076367-b759c7d7e738?w=800'},
+  {id:'taycan',kind:'Carro',name:'Porsche Taycan',model:'Elétrico 2024',cat:'Elétrico',desc:'Sedã elétrico de alto desempenho, com autonomia e aceleração de nível superior.',cost:0,price:15,profit:0,photo:'https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?w=800'},
+  {id:'911',kind:'Carro',name:'Porsche 911 Carrera S',model:'Esportivo 2024',cat:'Esportivo',desc:'Ícone esportivo de dois lugares, motor traseiro e câmbio de precisão.',cost:0,price:15,profit:0,photo:'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800'}
+];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtBRL=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const readJson=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}};
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('on'),2300)}
+function addLog(type,detail){const l=readJson(LOG_KEY,[]);l.unshift({time:new Date().toLocaleString('pt-BR'),type,detail});localStorage.setItem(LOG_KEY,JSON.stringify(l.slice(0,500)))}
+function openModal(id){$(id).classList.add('on')}
+function closeModal(id){$(id).classList.remove('on')}
+function fileToDataUrl(input,cb){const f=input.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>cb(r.result);r.readAsDataURL(f)}
+
+function ensureVehicles(){
+  let veh=readJson(VEH_KEY,null);
+  if(!Array.isArray(veh)||!veh.length){
+    veh=DEFAULT_VEHICLES.map(v=>({...v}));
+    localStorage.setItem(VEH_KEY,JSON.stringify(veh));
+  }
+  return veh;
+}
+
+function ensureAccounts(){
+  let accts=readJson(ACCT_KEY,null);
+  if(!Array.isArray(accts)||!accts.length){
+    accts=[
+      {name:'Admin Master',email:'admin@autoclub.com',pass:'admin123',role:'Dono',photo:''},
+      {name:'Mariana Designer',email:'designer@autoclub.com',pass:'123456',role:'Designer',photo:''},
+      {name:'Gabriel Suporte',email:'suporte@autoclub.com',pass:'123456',role:'Suporte',photo:''}
+    ];
+    localStorage.setItem(ACCT_KEY,JSON.stringify(accts));
+  }
+  return accts;
+}
+
+for(let i=1;i<=99;i++){const o=document.createElement('option');o.value=i;o.textContent=i;if(i===10)o.selected=true;$('logPurgeCount').appendChild(o)}
+
+$('loginForm').onsubmit=e=>{
+  e.preventDefault();
+  const email=$('aEmail').value.trim().toLowerCase(), pass=$('aPass').value;
+  const accts=ensureAccounts();
+  const ok=(email===ADMIN_EMAIL&&pass===ADMIN_PASS)||accts.some(a=>a.email.toLowerCase()===email&&a.pass===pass);
+  if(ok){
+    localStorage.setItem(SESSION_KEY,JSON.stringify({email,type:'admin',at:new Date().toLocaleString('pt-BR')}));
+    $('adminAuth').style.display='none';$('panel').style.display='block';loadAll();
+  }else $('authErr').classList.add('on');
+};
+$('btnExit').onclick=()=>{$('acctPopover').classList.remove('on');$('panel').style.display='none';$('adminAuth').style.display='flex'};
+$('btnMenu').onclick=()=>$('sidebar').classList.toggle('open');
+
+$('btnAcctPopover').onclick=e=>{e.stopPropagation();$('acctPopover').classList.toggle('on')};
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#acctPopover')&&!e.target.closest('#btnAcctPopover'))$('acctPopover').classList.remove('on');
+});
+
+function goTab(name){
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.tab===name));
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+name));
+  $('sidebar').classList.remove('open');
+}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>goTab(b.dataset.tab));
+
+function renderAccountsBar(){
+  const accts=ensureAccounts();
+  const sess=readJson(SESSION_KEY,{email:ADMIN_EMAIL});
+  const sel=$('acctSelect');
+  sel.innerHTML=accts.map((a,i)=>`<option value="${i}" ${a.email===sess.email?'selected':''}>${esc(a.name)} (${esc(a.role)})</option>`).join('');
+  const cur=accts[sel.value]||accts[0];
+  $('sideAcctName').textContent=cur.name;
+  $('sideAcctRole').textContent=cur.role;
+  if(cur.photo){$('sideAvatar').src=cur.photo;$('sideAvatar').style.display='block';$('sideAvatarFallback').style.display='none'}
+  else{$('sideAvatar').style.display='none';$('sideAvatarFallback').style.display='flex';$('sideAvatarFallback').textContent=cur.name.slice(0,2).toUpperCase()}
+  $('dashGreeting').textContent=`Olá, ${cur.name} (${cur.role})`;
+  $('activeSessionBadge').textContent=`Sessão ativa: ${sess.email}`;
+}
+
+$('btnEnterAcct').onclick=()=>{
+  const accts=ensureAccounts(), a=accts[$('acctSelect').value]; if(!a)return;
+  localStorage.setItem(SESSION_KEY,JSON.stringify({email:a.email,name:a.name,role:a.role,type:'admin',at:new Date().toLocaleString('pt-BR')}));
+  addLog('TROCA_CONTA',`Entrou na conta ${a.email} (${a.role}).`);
+  $('acctPopover').classList.remove('on');renderAccountsBar();toast(`Entrou em ${a.name}!`);
+};
+$('btnNewAcct').onclick=()=>{$('acctPopover').classList.remove('on');$('acctModalTitle').textContent='Adicionar Conta';$('acIndex').value='';$('acctForm').reset();openModal('acctModal')};
+$('btnEditAcct').onclick=()=>{
+  $('acctPopover').classList.remove('on');
+  const idx=Number($('acctSelect').value), a=ensureAccounts()[idx]; if(!a)return;
+  $('acctModalTitle').textContent='Editar Conta';$('acIndex').value=idx;
+  $('acName').value=a.name;$('acRole').value=a.role;$('acEmail').value=a.email;$('acPass').value=a.pass;$('acPhotoUrl').value=a.photo||'';
+  openModal('acctModal');
+};
+$('acPhotoFile').onchange=()=>fileToDataUrl($('acPhotoFile'),u=>$('acPhotoUrl').value=u);
+$('acctForm').onsubmit=e=>{
+  e.preventDefault();
+  const accts=ensureAccounts(), idx=$('acIndex').value;
+  const obj={name:$('acName').value.trim(),role:$('acRole').value,email:$('acEmail').value.trim(),pass:$('acPass').value,photo:$('acPhotoUrl').value.trim()};
+  if(idx!=='')accts[Number(idx)]=obj; else accts.push(obj);
+  localStorage.setItem(ACCT_KEY,JSON.stringify(accts));
+  closeModal('acctModal');renderAccountsBar();toast('Conta salva!');
+};
+$('btnDelAcct').onclick=()=>{
+  $('acctPopover').classList.remove('on');
+  const accts=ensureAccounts();
+  if(accts.length<=1)return toast('Mantenha ao menos 1 conta.');
+  const idx=Number($('acctSelect').value), rem=accts.splice(idx,1)[0];
+  localStorage.setItem(ACCT_KEY,JSON.stringify(accts));
+  addLog('EXCLUIR_CONTA',`Removeu a conta ${rem.email}.`);
+  renderAccountsBar();toast('Conta excluída!');
+};
+
+let notifType='Informativo';
+document.querySelectorAll('#nTypePills .pill').forEach(p=>p.onclick=()=>{
+  document.querySelectorAll('#nTypePills .pill').forEach(x=>x.classList.remove('active'));
+  p.classList.add('active');notifType=p.dataset.type;
+});
+$('notifForm').onsubmit=e=>{
+  e.preventDefault();
+  const target=document.querySelector('input[name="nTarget"]:checked')?.value||'Todos';
+  const list=readJson(NOTIF_KEY,[]);
+  list.unshift({id:'AV-'+Date.now().toString().slice(-5),title:$('nTitle').value.trim(),msg:$('nMsg').value.trim(),target,type:notifType,time:new Date().toLocaleString('pt-BR')});
+  localStorage.setItem(NOTIF_KEY,JSON.stringify(list.slice(0,50)));
+  addLog('AVISO_ENVIADO',`[${notifType}] "${$('nTitle').value.trim()}" para ${target}`);
+  $('notifForm').reset();loadAll();toast('Notificação enviada!');
+};
+
+function getUsersObj(){
+  const raw=readJson(KEY,{users:{}});
+  if(Array.isArray(raw)){const o={};raw.forEach((u,i)=>o[u.id||('U'+i)]=u);return o}
+  return raw.users||{};
+}
+function saveUsersObj(users){
+  const raw=readJson(KEY,{users:{}});
+  if(Array.isArray(raw))localStorage.setItem(KEY,JSON.stringify(Object.values(users)));
+  else{raw.users=users;localStorage.setItem(KEY,JSON.stringify(raw))}
+}
+
+function loadAll(){
+  renderAccountsBar();
+  const usersObj=getUsersObj();
+  const users=Object.values(usersObj);
+  const queue=readJson(QUEUE_KEY,[]);
+  const locks=readJson(LOCK_KEY,[]);
+  const veh=ensureVehicles();
+  const wds=readJson(WD_KEY,[]);
+  const deps=readJson(DEP_KEY,[]);
+  const logs=readJson(LOG_KEY,[]);
+  const notifs=readJson(NOTIF_KEY,[]);
+
+  const pendingLocks=locks.filter(l=>l.status!=='aprovado').length;
+  $('dUsers').textContent=users.length;
+  $('dActive').textContent=Math.max(0,users.length-pendingLocks);
+  $('dBal').textContent=fmtBRL(users.reduce((a,u)=>a+Number(u.balance||0),0));
+  $('dQueue').textContent=queue.length;
+  $('dLocksHint').textContent=`${pendingLocks} em bloqueio`;
+
+  const purchases={};
+  [...queue,...locks].forEach(it=>{if(it.userEmail)purchases[it.userEmail]=(purchases[it.userEmail]||0)+1});
+  const ranked=users.map(u=>({...u,carsBought:Math.max(Number(u.carsBought||0),purchases[u.email]||0)}))
+    .sort((a,b)=>b.carsBought-a.carsBought);
+
+  $('rankingList').innerHTML=ranked.length?ranked.slice(0,5).map((u,i)=>`
+    <div class="feed-item">
+      <div class="user-cell"><span class="rank-pos">#${i+1}</span><div><b>${esc(u.name)}</b><small>${esc(u.role||'Usuário')}</small></div></div>
+      <span class="badge ok">${u.carsBought} carros</span>
+    </div>`).join(''):'<div class="empty">Sem dados de compras.</div>';
+
+  $('dashUsersTbody').innerHTML=users.slice(0,6).map(u=>{
+    const role=u.role||'Usuário';
+    const rCls=role==='Dono'?'warn':role==='Suporte'?'ok':'';
+    const av=u.photo?`<img class="avatar" src="${esc(u.photo)}">`:`<div class="avatar">${esc((u.name||'U').slice(0,2).toUpperCase())}</div>`;
+    return `<tr>
+      <td><div class="user-cell">${av}<div><b>${esc(u.name)}</b><br><small class="mono">${esc(u.id||'')}</small></div></div></td>
+      <td class="mono">${esc(u.email)}</td>
+      <td><span class="badge ${rCls}">${esc(role)}</span></td>
+      <td><b>${fmtBRL(u.balance)}</b></td>
+      <td class="row-acts">
+        <button class="btn ghost sm" onclick="openUserModal('${esc(u.id)}')">Editar</button>
+        <button class="btn ok sm" onclick="loginAsUser('${esc(u.id)}')">Entrar</button>
+      </td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="5" class="empty">Nenhum usuário cadastrado.</td></tr>';
+
+  $('notifList').innerHTML=notifs.length?notifs.slice(0,4).map(n=>`
+    <div class="feed-item">
+      <div><b>${esc(n.title)}</b><small>${esc(n.msg)}</small></div>
+      <span class="badge ${n.type==='Urgente'?'bad':n.type==='Alerta'?'warn':''}">${esc(n.target)}</span>
+    </div>`).join(''):'<div class="empty">Nenhum aviso enviado.</div>';
+
+  $('recentLogs').innerHTML=logs.length?logs.slice(0,4).map(l=>`
+    <div class="feed-item"><div><b>${esc(l.type)}</b><small>${esc(l.detail)}</small></div><small class="mono">${esc(l.time.split(' ')[1]||'')}</small></div>`).join(''):'<div class="empty">Sem logs.</div>';
+
+  const q=($('searchUsers').value||$('globalSearch').value||'').trim().toLowerCase();
+  $('usersTbody').innerHTML=ranked.filter(u=>!q||`${u.name} ${u.email} ${u.cpf} ${u.role||''}`.toLowerCase().includes(q)).map(u=>{
+    const av=u.photo?`<img class="avatar" src="${esc(u.photo)}">`:`<div class="avatar">${esc((u.name||'U').slice(0,2).toUpperCase())}</div>`;
+    return `<tr>
+      <td><div class="user-cell">${av}<div><b>${esc(u.name)}</b><br><span class="badge">${esc(u.id)}</span></div></div></td>
+      <td>${esc(u.email)}</td>
+      <td class="mono">${esc(u.passRaw||u.pass||'-')}</td>
+      <td><span class="badge warn">${esc(u.role||'Usuário')}</span></td>
+      <td class="mono">${esc(u.cpf||'-')}<br><small>${esc(u.phone||'-')}</small></td>
+      <td><b>${fmtBRL(u.balance)}</b></td>
+      <td><b>${u.carsBought}</b></td>
+      <td class="row-acts">
+        <button class="btn ghost sm" onclick="openUserModal('${esc(u.id)}')">Editar</button>
+        <button class="btn sm" onclick="loginAsUser('${esc(u.id)}')">Entrar</button>
+        <button class="btn ok sm" onclick="downloadPdf('${esc(u.id)}')">PDF</button>
+        <button class="btn bad sm" onclick="delUser('${esc(u.id)}')">Excluir</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  $('vehTbody').innerHTML=veh.map((v,i)=>`
+    <tr>
+      <td><img class="veh-thumb" src="${esc(v.photo||v.img||'')}" alt=""></td>
+      <td><span class="badge ${v.kind==='Moto'?'warn':''}">${esc(v.kind||'Carro')}</span></td>
+      <td><b>${esc(v.name)}</b><br><small class="mono">${esc(v.cat||'')} · ${esc(v.model||'')}</small></td>
+      <td style="max-width:250px">${esc(v.desc||v.description||'-')}</td>
+      <td><b>${fmtBRL(v.cost)}</b></td>
+      <td><span class="badge ok">${fmtBRL(v.price)}</span></td>
+      <td>${fmtBRL(v.profit)}</td>
+      <td class="row-acts">
+        <button class="btn sm" onclick="openVehModal(${i})">Editar</button>
+        <button class="btn bad sm" onclick="delVeh(${i})">Excluir</button>
+      </td>
+    </tr>`).join('');
+  $('vehEmpty').style.display=veh.length?'none':'block';
+
+  $('queueTbody').innerHTML=queue.map((it,i)=>`<tr><td><b>#${i+1}</b></td><td><b>${esc(it.userName)}</b><br><span class="mono">${esc(it.userEmail)}</span></td><td><span class="badge">${esc(it.car)}</span></td><td class="mono">${esc(it.createdAt||'-')}</td><td><button class="btn warn sm" onclick="sendToLock(${i})">Mandar p/ Bloqueio</button> <button class="btn bad sm" onclick="remQueue(${i})">Remover</button></td></tr>`).join('');
+  $('queueEmpty').style.display=queue.length?'none':'block';
+
+  $('locksTbody').innerHTML=locks.map((l,i)=>{
+    const paid=l.paid?'<span class="badge ok">PAGO (5 cr.)</span>':'<span class="badge bad">NÃO PAGO</span>';
+    const st=l.status==='aprovado'?'ok':l.status==='aguardando_aprovacao'?'warn':'bad';
+    return `<tr><td class="mono">${esc(l.id)}</td><td><b>${esc(l.userName)}</b><br><span class="mono">${esc(l.userEmail)}</span></td><td>${esc(l.car)}</td><td>${paid}</td><td><span class="badge ${st}">${esc(l.status)}</span></td><td>${l.status!=='aprovado'?`<button class="btn ok sm" onclick="approveLock(${i})">Aprovar & Liberar</button>`:''} <button class="btn bad sm" onclick="delLock(${i})">Apagar</button></td></tr>`;
+  }).join('');
+  $('locksEmpty').style.display=locks.length?'none':'block';
+
+  renderQrBox(QR_KEY,'qrUrl','qrMode','qrNote','qrPreview');
+  renderQrBox(QR_LOCK_KEY,'qrLockUrl','qrLockMode','qrLockNote','qrLockPreview');
+
+  $('wdTbody').innerHTML=wds.map(w=>`<tr><td class="mono">${esc(w.id)}</td><td>${esc(w.userName)}</td><td>${fmtBRL(w.amount)}</td><td>${esc(w.status)}</td><td>-</td></tr>`).join('');
+  $('wdEmpty').style.display=wds.length?'none':'block';
+  $('depTbody').innerHTML=deps.map(d=>`<tr><td class="mono">${esc(d.id)}</td><td>${esc(d.userName)}</td><td>${fmtBRL(d.amount)}</td><td>${esc(d.status)}</td><td>-</td></tr>`).join('');
+  $('depEmpty').style.display=deps.length?'none':'block';
+  $('logsTbody').innerHTML=logs.map(l=>`<tr><td class="mono">${esc(l.time)}</td><td><span class="badge">${esc(l.type)}</span></td><td>${esc(l.detail)}</td></tr>`).join('');
+}
+
+$('btnSyncVeh').onclick=()=>{
+  localStorage.setItem(VEH_KEY,JSON.stringify(DEFAULT_VEHICLES.map(v=>({...v}))));
+  addLog('CATALOGO_RESET','Restaurou catálogo padrão do index.html.');
+  loadAll();toast('Catálogo padrão restaurado!');
+};
+$('btnAddVeh').onclick=()=>openVehModal(-1);
+window.openVehModal=i=>{
+  const veh=ensureVehicles();
+  const v=i>=0?veh[i]:{id:'veh-'+Date.now(),kind:'Carro',cat:'Esportivo',model:'',name:'',desc:'',cost:0,price:5,profit:0,photo:''};
+  $('vehModalTitle').textContent=i>=0?`Editar: ${v.name}`:'Novo Carro / Moto';
+  $('vmIndex').value=i;$('vmKind').value=v.kind||'Carro';$('vmCat').value=v.cat||'Esportivo';
+  $('vmModel').value=v.model||'';$('vmName').value=v.name||'';$('vmDesc').value=v.desc||v.description||'';
+  $('vmCost').value=v.cost||0;$('vmPrice').value=v.price||0;$('vmProfit').value=v.profit||0;
+  const photo=v.photo||v.img||'';
+  $('vmPhotoUrl').value=photo;$('vmImgPreview').src=photo||'';
+  openModal('vehModal');
+};
+$('vmPhotoUrl').oninput=()=>$('vmImgPreview').src=$('vmPhotoUrl').value.trim()||'';
+$('vmPhotoFile').onchange=()=>fileToDataUrl($('vmPhotoFile'),u=>{$('vmPhotoUrl').value=u;$('vmImgPreview').src=u});
+$('vehForm').onsubmit=e=>{
+  e.preventDefault();
+  const veh=ensureVehicles(), idx=Number($('vmIndex').value);
+  const existing=idx>=0?veh[idx]:{};
+  const photo=$('vmPhotoUrl').value.trim();
+  const item={
+    id:existing.id||('veh-'+Date.now().toString().slice(-6)),
+    kind:$('vmKind').value,cat:$('vmCat').value,model:$('vmModel').value.trim(),
+    name:$('vmName').value.trim(),desc:$('vmDesc').value.trim(),
+    cost:Number($('vmCost').value||0),price:Number($('vmPrice').value||0),profit:Number($('vmProfit').value||0),
+    photo,img:photo
+  };
+  if(idx>=0)veh[idx]=item; else veh.push(item);
+  localStorage.setItem(VEH_KEY,JSON.stringify(veh));
+  addLog('CATALOGO_SALVO',`${item.kind} "${item.name}" (${fmtBRL(item.price)}/dia) salvo.`);
+  closeModal('vehModal');loadAll();toast('Veículo salvo e sincronizado!');
+};
+window.delVeh=i=>{const veh=ensureVehicles();veh.splice(i,1);localStorage.setItem(VEH_KEY,JSON.stringify(veh));loadAll();toast('Veículo removido.')};
+
+$('btnAddUser').onclick=()=>openUserModal('');
+window.openUserModal=id=>{
+  const users=getUsersObj(), u=id?users[id]:{};
+  $('userModalTitle').textContent=id?`Editar Usuário: ${u.name||id}`:'Novo Usuário';
+  $('umOriginalId').value=id||'';$('umName').value=u.name||'';$('umRole').value=u.role||'Usuário';
+  $('umEmail').value=u.email||'';$('umPass').value=u.passRaw||u.pass||'';$('umCpf').value=u.cpf||'';
+  $('umPhone').value=u.phone||'';$('umBalance').value=Number(u.balance||0);$('umCarsCount').value=Number(u.carsBought||0);
+  $('umPhotoUrl').value=u.photo||'';$('umPhotoPreview').src=u.photo||'';
+  openModal('userModal');
+};
+$('umPhotoUrl').oninput=()=>$('umPhotoPreview').src=$('umPhotoUrl').value.trim()||'';
+$('umPhotoFile').onchange=()=>fileToDataUrl($('umPhotoFile'),u=>{$('umPhotoUrl').value=u;$('umPhotoPreview').src=u});
+$('userForm').onsubmit=e=>{
+  e.preventDefault();
+  const users=getUsersObj(), orig=$('umOriginalId').value, id=orig||('AC-'+Math.floor(10000+Math.random()*89999));
+  users[id]={...(users[id]||{}),id,name:$('umName').value.trim(),role:$('umRole').value,email:$('umEmail').value.trim(),pass:$('umPass').value,passRaw:$('umPass').value,cpf:$('umCpf').value.trim(),phone:$('umPhone').value.trim(),balance:Number($('umBalance').value||0),carsBought:Number($('umCarsCount').value||0),photo:$('umPhotoUrl').value.trim()};
+  saveUsersObj(users);addLog('USUARIO_SALVO',`Atualizou ${users[id].email} (${users[id].role}).`);
+  closeModal('userModal');loadAll();toast('Usuário salvo!');
+};
+window.loginAsUser=id=>{
+  const u=getUsersObj()[id]; if(!u)return;
+  localStorage.setItem(SESSION_KEY,JSON.stringify({email:u.email,name:u.name,role:u.role||'Usuário',type:'user',at:new Date().toLocaleString('pt-BR')}));
+  localStorage.setItem('autoclub_session',u.id);
+  addLog('ENTRAR_CONTA',`Sessão alternada para ${u.email}.`);
+  renderAccountsBar();toast(`Sessão ativa: ${u.email}`);
+};
+window.delUser=id=>{const users=getUsersObj();if(!users[id])return;delete users[id];saveUsersObj(users);loadAll();toast('Usuário excluído.')};
+
+window.sendToLock=i=>{const q=readJson(QUEUE_KEY,[]);const it=q.splice(i,1)[0];if(!it)return;const locks=readJson(LOCK_KEY,[]);locks.unshift({id:'BLK-'+Date.now().toString().slice(-5),userEmail:it.userEmail,userName:it.userName,car:it.car,fee:5,paid:false,status:'pendente_pagamento',createdAt:new Date().toLocaleString('pt-BR')});localStorage.setItem(QUEUE_KEY,JSON.stringify(q));localStorage.setItem(LOCK_KEY,JSON.stringify(locks));addLog('BLOQUEIO_MANUAL',`${it.userEmail} enviado para bloqueio.`);loadAll();toast('Enviado para bloqueio!')};
+window.remQueue=i=>{const q=readJson(QUEUE_KEY,[]);q.splice(i,1);localStorage.setItem(QUEUE_KEY,JSON.stringify(q));loadAll()};
+window.approveLock=i=>{const locks=readJson(LOCK_KEY,[]);if(!locks[i])return;locks[i].status='aprovado';localStorage.setItem(LOCK_KEY,JSON.stringify(locks));addLog('BLOQUEIO_APROVADO',`Liberou ${locks[i].userEmail}.`);loadAll();toast('Conta desbloqueada!')};
+window.delLock=i=>{const locks=readJson(LOCK_KEY,[]);locks.splice(i,1);localStorage.setItem(LOCK_KEY,JSON.stringify(locks));loadAll()};
+
+function renderQrBox(key,uId,mId,nId,pId){
+  const cfg=readJson(key,null);if(!cfg?.url){$(pId).textContent='Nenhum QR configurado';return}
+  $(uId).value=cfg.url;$(mId).value=cfg.mode||'image';$(nId).value=cfg.note||'';
+  const src=cfg.mode==='link'?`https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=${encodeURIComponent(cfg.url)}`:cfg.url;
+  $(pId).innerHTML=`<img src="${esc(src)}"><div class="mono" style="word-break:break-all">${esc(cfg.url.slice(0,90))}</div>`;
+}
+$('qrFile').onchange=()=>fileToDataUrl($('qrFile'),u=>$('qrUrl').value=u);
+$('qrLockFile').onchange=()=>fileToDataUrl($('qrLockFile'),u=>$('qrLockUrl').value=u);
+$('qrForm').onsubmit=e=>{e.preventDefault();localStorage.setItem(QR_KEY,JSON.stringify({url:$('qrUrl').value.trim(),mode:$('qrMode').value,note:$('qrNote').value.trim()}));addLog('QR_GERAL','QR geral atualizado.');loadAll();toast('QR Geral salvo!')};
+$('qrLockForm').onsubmit=e=>{e.preventDefault();localStorage.setItem(QR_LOCK_KEY,JSON.stringify({url:$('qrLockUrl').value.trim(),mode:$('qrLockMode').value,note:$('qrLockNote').value.trim()}));addLog('QR_BLOQUEIO','QR bloqueio atualizado.');loadAll();toast('QR de Bloqueio salvo!')};
+$('btnPurgeLogs').onclick=()=>{const n=Number($('logPurgeCount').value)||1;const l=readJson(LOG_KEY,[]);l.splice(0,n);localStorage.setItem(LOG_KEY,JSON.stringify(l));loadAll();toast('Logs apagados.')};
+window.downloadPdf=id=>{
+  const u=getUsersObj()[id];if(!u)return;
+  const lines=[`AUTOCLUB - FICHA: ${u.name}`,`ID: ${u.id}`,`E-mail: ${u.email}`,`Senha: ${u.passRaw||u.pass}`,`Cargo: ${u.role||'Usuário'}`,`CPF: ${u.cpf}`,`Telefone: ${u.phone}`,`Saldo: ${fmtBRL(u.balance)}`];
+  const escPdf=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,' ');
+  const st=['BT','/F1 12 Tf','50 760 Td',...lines.map(x=>`(${escPdf(x)}) Tj 0 -18 Td`),'ET'].join('\n');
+  const pdf=`%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj\n4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n5 0 obj << /Length ${st.length} >> stream\n${st}\nendstream endobj\ntrailer << /Root 1 0 R >>\n%%EOF`;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pdf],{type:'application/pdf'}));a.download=`autoclub_${u.id}.pdf`;a.click();
+};
+$('searchUsers').oninput=loadAll;
+$('globalSearch').oninput=()=>{if($('globalSearch').value.trim())goTab('users');loadAll()};
+$('btnRefresh').onclick=()=>{loadAll();toast('Atualizado!')};
+</script>
+</body>
+</html>

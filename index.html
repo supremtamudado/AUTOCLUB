@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AUTOCLUB</title>
+<style>
+  #aiPanel{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:flex-end;justify-content:center;z-index:45}
+#aiPanel.on{display:flex}
+#aiBox{width:100%;max-width:520px;height:78vh;background:#fff;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.ai-head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,#0b1f3a,#1d4ed8);color:#fff}
+.ai-head .av{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.15);display:grid;place-items:center}
+.ai-head b{font-size:14px;display:block}
+.ai-head small{opacity:.8;font-size:11px}
+.ai-head .x{margin-left:auto;background:rgba(255,255,255,.15);color:#fff;border-radius:8px;padding:6px 10px;font-size:12px}
+#aiMsgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#f4f6f9}
+.ai-m{max-width:82%;padding:9px 12px;border-radius:14px;font-size:13px;line-height:1.45;white-space:pre-wrap}
+.ai-m.u{align-self:flex-end;background:#1565d8;color:#fff;border-bottom-right-radius:4px}
+.ai-m.b{align-self:flex-start;background:#fff;color:#0f172a;border-bottom-left-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.ai-typing{display:flex;gap:4px;padding:10px 12px}
+.ai-typing i{width:6px;height:6px;border-radius:50%;background:#94a3b8;animation:aiBlink 1s infinite}
+.ai-typing i:nth-child(2){animation-delay:.2s}.ai-typing i:nth-child(3){animation-delay:.4s}
+@keyframes aiBlink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.ai-foot{display:flex;gap:8px;padding:10px;border-top:1px solid #e2e8f0;background:#fff}
+.ai-foot input{flex:1;padding:10px 12px;border:1px solid #e2e8f0;border-radius:12px;font:inherit;font-size:13px}
+.ai-foot button{width:42px;height:42px;border-radius:12px;background:#1565d8;color:#fff;display:grid;place-items:center;flex-shrink:0}
+.ai-chips{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;background:#f4f6f9}
+.ai-chips button{white-space:nowrap;padding:6px 10px;border-radius:99px;background:#fff;border:1px solid #e2e8f0;font-size:12px}
+#aiFab.on-ai{background:linear-gradient(135deg,#1d4ed8,#0b1f3a)}
+:root{--navy:#0b1f3a;--blue:#1565d8;--bg:#f4f6f9;--card:#fff;--txt:#0f172a;--mut:#64748b;--ok:#16a34a;--bad:#dc2626;--line:#e2e8f0;--r:14px;--wa:#25d366}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{font-size:14px}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.app{max-width:720px;margin:0 auto;min-height:100vh;padding:0 0 84px;display:flex;flex-direction:column}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:10px 14px}
+.brand{font-weight:800;color:var(--navy);letter-spacing:.5px;font-size:16px}
+.icon-btn{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--navy)}
+.icon-btn:active{background:var(--bg)}
+main{padding:12px 14px;flex:1}
+.screen{display:none;animation:fade .25s ease}
+.screen.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+h1{font-size:19px;color:var(--navy);margin-bottom:2px}
+h2.sec{font-size:15px;color:var(--navy);margin:14px 0 8px}
+.sub{color:var(--mut);font-size:12.5px;margin-bottom:12px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 8px rgba(15,23,42,.06);padding:14px;margin-bottom:10px}
+.hero{background:linear-gradient(135deg,var(--navy),#1d4ed8);color:#fff}
+.hero .lbl{opacity:.75;font-size:12px}
+.hero .val{font-size:28px;font-weight:800;margin:4px 0 10px}
+.btn{background:var(--blue);color:#fff;padding:10px 14px;border-radius:10px;font-weight:600;width:100%;font-size:13px;text-align:center;transition:transform .15s,opacity .15s}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+.btn.onhero{background:transparent;color:#fff;border:1px solid #fff}
+.btn.danger{background:#fff;color:var(--bad);border:1px solid #fecaca}
+.btn.auto{width:auto}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#fff;border-radius:var(--r);padding:12px;box-shadow:0 1px 8px rgba(15,23,42,.06)}
+.stat small{color:var(--mut);font-size:11.5px}
+.stat b{display:block;font-size:16px;color:var(--navy);margin-top:3px}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),#60a5fa);transition:width .5s ease;width:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.muted{color:var(--mut);font-size:12px}
+.tag{font-size:10.5px;background:#e0ecff;color:var(--blue);padding:3px 7px;border-radius:99px;font-weight:600;white-space:nowrap}
+.tag.ok{background:#dcfce7;color:var(--ok)}
+.search{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:13px;margin-bottom:8px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
+.chip{padding:6px 12px;border-radius:99px;background:#fff;border:1px solid var(--line);white-space:nowrap;font-size:12.5px}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.cars{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.car{background:#fff;border-radius:var(--r);overflow:hidden;box-shadow:0 1px 8px rgba(15,23,42,.06)}
+.ph{height:130px;background-color:#1e293b;background-image:linear-gradient(135deg,#1e293b,#334155);background-size:cover;background-position:center}
+.car .body{padding:10px}
+.car h3{font-size:14px;color:var(--navy)}
+.car .price{font-weight:700;color:var(--blue);margin:4px 0 8px;font-size:13px}
+.car .acts{display:flex;gap:6px}
+.car .acts .btn{padding:8px}
+.list{background:#fff;border-radius:var(--r);box-shadow:0 1px 8px rgba(15,23,42,.06);overflow:hidden;margin-bottom:10px}
+.li{display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border-bottom:1px solid var(--line);gap:8px;cursor:pointer}
+.li:last-child{border:0}
+.li .ico{width:32px;height:32px;border-radius:9px;background:var(--bg);display:grid;place-items:center;color:var(--navy);flex-shrink:0}
+.li .t{flex:1;min-width:0}
+.li .t b{display:block;font-size:13px}
+.li .v{font-weight:700;white-space:nowrap;font-size:13px}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:720px;margin:0 auto;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:6}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--mut);padding:3px 4px;flex:1}
+nav button.on{color:var(--blue);font-weight:600}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.modal.on{display:flex;animation:fade .2s}
+.sheet{background:#fff;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:16px;max-height:90vh;overflow:auto}
+@media(min-width:700px){.modal{align-items:center}.sheet{border-radius:20px}}
+.sheet .big{width:100%;height:170px;border-radius:12px;margin-bottom:12px}
+.field{margin-bottom:10px}
+.field label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
+.field input{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px}
+.field.err input{border-color:var(--bad)}
+.field .msg{font-size:11px;color:var(--bad);min-height:14px;margin-top:2px}
+.toggle{width:40px;height:23px;background:var(--line);border-radius:99px;position:relative;transition:background .2s;flex-shrink:0}
+.toggle::after{content:"";position:absolute;width:19px;height:19px;background:#fff;border-radius:50%;top:2px;left:2px;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle.on{background:var(--blue)}.toggle.on::after{left:19px}
+.toast{position:fixed;top:12px;left:50%;transform:translateX(-50%) translateY(-120px);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;z-index:60;transition:transform .3s;font-size:13px;max-width:90vw;text-align:center}
+.toast.on{transform:translateX(-50%) translateY(0)}
+.toast.err{background:var(--bad)}
+.empty{text-align:center;color:var(--mut);padding:24px 10px;font-size:13px}
+.hl{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
+.hl .car{min-width:200px}
+#waFab{position:fixed;right:14px;bottom:86px;width:52px;height:52px;border-radius:50%;background:var(--wa);color:#fff;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:30;touch-action:none;user-select:none}
+#waFab svg{width:26px;height:26px;fill:currentColor;stroke:none}
+#waPanel{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:flex-end;justify-content:center;z-index:40}
+#waPanel.on{display:flex}
+#waPanel .sheet{border-radius:20px 20px 0 0}
+.grp{display:flex;align-items:center;justify-content:space-between;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;color:var(--txt);text-decoration:none}
+.grp b{font-size:14px}
+.grp span{font-size:12px;color:var(--mut)}
+.pay-box{border:1px dashed var(--line);border-radius:12px;padding:12px;font-size:12.5px;color:var(--mut);line-height:1.5}
+
+/* LOGIN / CADASTRO */
+#auth{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:16px;overflow:auto;background:linear-gradient(rgba(11,31,58,.82),rgba(11,31,58,.92)),url('https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1200') center/cover no-repeat}
+#auth.on{display:flex}
+#auth .box{width:100%;max-width:380px;background:rgba(255,255,255,.97);border-radius:20px;padding:22px 18px;box-shadow:0 20px 50px rgba(0,0,0,.35);animation:fade .35s ease}
+#auth .logo{font-family:Georgia,"Times New Roman",serif;font-size:26px;font-weight:700;letter-spacing:3px;color:var(--navy);text-align:center}
+#auth .tagline{text-align:center;color:var(--mut);font-size:12px;margin:4px 0 16px;letter-spacing:.5px}
+#auth .tabs{display:flex;background:var(--bg);border-radius:10px;padding:3px;margin-bottom:14px}
+#auth .tabs button{flex:1;padding:8px;border-radius:8px;font-weight:600;font-size:13px;color:var(--mut)}
+#auth .tabs button.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+#auth .check{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--txt);margin:6px 0;line-height:1.4}
+#auth .check input{margin-top:2px;flex-shrink:0}
+#auth .check a{color:var(--blue);font-weight:600;cursor:pointer;text-decoration:underline}
+#auth .read-req{font-size:11px;color:var(--mut);margin:4px 0 10px}
+#auth .err-box{background:#fee2e2;color:var(--bad);border-radius:9px;padding:8px 10px;font-size:12px;margin-bottom:10px;display:none}
+#auth .err-box.on{display:block}
+#auth .link{display:block;text-align:center;margin-top:12px;font-size:12px;color:var(--blue);cursor:pointer;text-decoration:underline}
+#auth .forgot{font-size:12px;text-align:right;color:var(--blue);cursor:pointer;margin:-4px 0 10px;text-decoration:underline}
+#legal{position:fixed;inset:0;z-index:120;display:none;background:rgba(15,23,42,.6);align-items:flex-end;justify-content:center}
+#legal.on{display:flex}
+#legal .sheet{max-height:85vh}
+#legal .doc{font-size:12.5px;line-height:1.6;color:var(--txt);white-space:pre-wrap}
+</style>
+</head>
+<body>
+
+<div id="auth">
+  <div class="box">
+    <div class="logo">AUTOCLUB</div>
+    <div class="tagline">Aluguel simulado de veículos</div>
+
+    <div class="tabs">
+      <button id="tabLogin" class="on">Entrar</button>
+      <button id="tabSignup">Cadastrar</button>
+    </div>
+
+    <div class="err-box" id="authErr"></div>
+
+    <div id="formLogin">
+      <div class="field"><label>E-mail</label><input id="lEmail" type="email" autocomplete="username" maxlength="60"></div>
+      <div class="field"><label>Senha</label><input id="lPass" type="password" autocomplete="current-password" maxlength="30"></div>
+      <div class="forgot" id="btnForgot">Esqueci minha senha</div>
+      <button class="btn" id="btnLogin">Entrar</button>
+      <label class="check" style="margin-top:10px"><input type="checkbox" id="lKeep"> Manter conectado neste aparelho</label>
+    </div>
+
+    <div id="formSignup" style="display:none">
+      <div class="field"><label>Nome completo</label><input id="sName" maxlength="80" autocomplete="name"></div>
+      <div class="field"><label>E-mail</label><input id="sEmail" type="email" maxlength="60" autocomplete="email"></div>
+      <div class="field" id="fCpf"><label>CPF</label><input id="sCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"><div class="msg" id="mCpf"></div></div>
+      <div class="field"><label>Telefone</label><input id="sPhone" inputmode="tel" maxlength="16" placeholder="(00) 00000-0000"></div>
+      <div class="field"><label>Senha (exatamente 8 caracteres)</label><input id="sPass" type="password" maxlength="8" autocomplete="new-password"></div>
+      <div class="field"><label>Confirmar senha</label><input id="sPass2" type="password" maxlength="8" autocomplete="new-password"></div>
+
+      <div class="read-req">Leia cada documento abaixo para liberar o cadastro.</div>
+      <label class="check"><input type="checkbox" id="cTerms" disabled> <span>Li e aceito os <a data-legal="terms">Termos de uso</a></span></label>
+      <label class="check"><input type="checkbox" id="cPriv" disabled> <span>Li e aceito a <a data-legal="privacy">Política de privacidade</a></span></label>
+      <label class="check"><input type="checkbox" id="cCookie" disabled> <span>Li e aceito a <a data-legal="cookies">Política de cookies</a></span></label>
+
+      <button class="btn" id="btnSignup" disabled style="margin-top:8px">Criar conta</button>
+    </div>
+  </div>
+</div>
+
+<div id="aiPanel"><div id="aiBox">
+  <div class="ai-head">
+    <div class="av"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 13h.01M15 13h.01"/></svg></div>
+    <div><b>Assistente Do AutoClub</b><small>Respostas sobre o aplicativo</small></div>
+    <button class="x" id="aiClose">Fechar</button>
+  </div>
+  <div id="aiMsgs"></div>
+  <div class="ai-chips" id="aiChips"></div>
+  <form class="ai-foot" id="aiForm">
+    <input id="aiIn" placeholder="Digite sua dúvida" maxlength="200" autocomplete="off">
+    <button type="submit" aria-label="Enviar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
+  </form>
+</div></div>
+
+<div id="legal"><div class="sheet">
+  <h2 id="legalTitle" style="color:var(--navy);font-size:16px;margin-bottom:10px"></h2>
+  <div class="doc" id="legalBody"></div>
+  <div style="margin-top:14px"><button class="btn" id="btnLegalRead">Li e entendi</button></div>
+</div></div>
+
+<div class="app" id="app" style="display:none">
+<header>
+  <div class="brand">AUTOCLUB</div>
+  <button class="icon-btn" id="btnSettings" aria-label="Configurações">
+    <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </button>
+</header>
+<main>
+
+<section class="screen on" id="s-home">
+  <h1 id="greet">Olá</h1>
+  <div class="sub">Bem-vindo ao seu painel</div>
+  <div class="card hero">
+    <div class="lbl">Saldo disponível (fictício)</div>
+    <div class="val" id="homeBal">R$ 0,00</div>
+    <button class="btn onhero" data-go="credits">Acessar carteira</button>
+  </div>
+  <div class="grid2">
+    <div class="stat"><small>Veículos ativos</small><b id="stActive">0</b></div>
+    <div class="stat"><small>Comprado hoje</small><b id="stToday">R$ 0,00</b></div>
+  </div>
+  <div class="card" style="margin-top:10px">
+    <div class="row"><b style="font-size:13px">Limite diário restante</b><span class="muted" id="limitTxt"></span></div>
+    <div class="bar"><i id="limitBarHome"></i></div>
+    <div class="muted" id="limitMsg"></div>
+  </div>
+  <h2 class="sec">Veículos em destaque</h2>
+  <div class="hl" id="featured"></div>
+  <h2 class="sec">Avisos</h2>
+  <div class="list" id="notices"></div>
+</section>
+
+<section class="screen" id="s-cars">
+  <h1>Carros</h1>
+  <div class="sub">Valores diários fictícios (sincronizado com o Admin)</div>
+  <input class="search" id="q" placeholder="Buscar carro, marca ou modelo">
+  <div class="chips" id="cats"></div>
+  <div class="cars" id="carGrid"></div>
+</section>
+
+<section class="screen" id="s-credits">
+  <h1>Carteira</h1>
+  <div class="sub">Saldo 100% fictício para simulação</div>
+  <div class="card hero">
+    <div class="lbl">Saldo disponível</div>
+    <div class="val" id="walBal">R$ 0,00</div>
+  </div>
+  <div class="grid2">
+    <div class="stat"><small>Recebidos</small><b class="pos" id="recv">R$ 0,00</b></div>
+    <div class="stat"><small>Utilizados</small><b class="neg" id="used">R$ 0,00</b></div>
+  </div>
+  <h2 class="sec">Extrato</h2>
+  <div class="list" id="statement"></div>
+</section>
+
+<div id="aiFab" aria-label="Robô IA" role="button" style="display:none;position:fixed;right:14px;bottom:150px;width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#0b1f3a,#1d4ed8);color:#fff;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:30;touch-action:none;user-select:none">
+  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 13h.01M15 13h.01M9 17h6"/><path d="M2 12h2M20 12h2"/></svg>
+</div>
+
+<section class="screen" id="s-history">
+  <h1>Histórico</h1>
+  <div class="sub">Veículos alugados e movimentações</div>
+  <input class="search" id="hq" placeholder="Pesquisar no histórico">
+  <div class="chips" id="hfilters"></div>
+  <div class="list" id="histList"></div>
+</section>
+
+<section class="screen" id="s-profile">
+  <h1>Perfil</h1>
+  <div class="sub">Seus dados e preferências</div>
+  <div class="card" style="display:flex;gap:12px;align-items:center">
+    <div id="avatar" style="width:56px;height:56px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px;flex-shrink:0"></div>
+    <div style="flex:1;min-width:0">
+      <b id="pName" style="font-size:15px"></b>
+      <div class="muted" id="pEmail"></div>
+      <div class="muted">ID: <span id="pId"></span></div>
+    </div>
+  </div>
+  <div class="card"><div class="row"><span style="font-size:13px">Saldo atual</span><b id="pBal"></b></div></div>
+  <h2 class="sec">Dados da conta</h2>
+  <div class="list">
+    <div class="li" data-open="editProfile"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><div class="t"><b>Dados pessoais</b></div>›</div>
+    <div class="li" data-open="password"><span class="ico"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><div class="t"><b>Alterar senha</b></div>›</div>
+    <div class="li" data-open="referral"><span class="ico"><svg class="i" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></span><div class="t"><b>Link de indicação</b></div>›</div>
+    <div class="li" data-open="receipt"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span><div class="t"><b>Comprovante</b></div>›</div>
+  </div>
+  <h2 class="sec">Suporte</h2>
+  <div class="list">
+    <div class="li" data-go="settings"><span class="ico"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/></svg></span><div class="t"><b>Preferências, notificações e segurança</b></div>›</div>
+    <div class="li" data-open="terms"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg></span><div class="t"><b>Termos de uso</b></div>›</div>
+    <div class="li" data-open="privacy"><span class="ico"><svg class="i" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><div class="t"><b>Política de privacidade</b></div>›</div>
+    <div class="li" data-open="cookies"><span class="ico"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg></span><div class="t"><b>Política de cookies</b></div>›</div>
+    <div class="li" data-open="help"><span class="ico"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/></svg></span><div class="t"><b>Ajuda e suporte</b></div>›</div>
+  </div>
+  <button class="btn danger" id="btnLogout">Sair da conta</button>
+</section>
+
+<section class="screen" id="s-settings">
+  <h1>Configurações</h1>
+  <div class="sub">Ajustes do aplicativo</div>
+  <div class="list" id="setList"></div>
+  <div class="list">
+    <div class="li" data-open="help"><div class="t"><b>Ajuda</b></div>›</div>
+    <div class="li" data-open="about"><div class="t"><b>Informações do aplicativo</b></div>›</div>
+    <div class="li"><div class="t"><b>Resetar dados locais</b><div class="muted">Apaga conta, saldo, compras e histórico deste aparelho</div></div><button class="btn danger auto" id="btnReset">Resetar</button></div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<nav id="bottomNav" style="display:none">
+  <button data-go="home"><svg class="i" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
+  <button data-go="cars"><svg class="i" viewBox="0 0 24 24"><path d="M5 17h14M3 13l2-6h14l2 6v4H3z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>Carros</button>
+  <button data-go="credits"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Carteira</button>
+  <button data-go="history"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Histórico</button>
+  <button data-go="profile"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 16 0v1"/></svg>Perfil</button>
+</nav>
+
+<div id="waFab" aria-label="Grupos WhatsApp" role="button" style="display:none">
+  <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.4-.7-1.6-.8s-.4-.1-.5.1-.6.8-.8.9-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.6-1.2.1-.2 0-.3 0-.4l-.7-1.7c-.2-.4-.4-.4-.5-.4h-.5a.9.9 0 0 0-.6.3 2.7 2.7 0 0 0-.9 2 4.7 4.7 0 0 0 1 2.5 10.7 10.7 0 0 0 4.1 3.6c1.5.6 2.1.7 2.8.6a2.4 2.4 0 0 0 1.6-1.1 2 2 0 0 0 .1-1.1c0-.1-.2-.2-.4-.3z"/></svg>
+</div>
+
+<div id="waPanel">
+  <div class="sheet">
+    <div class="row" style="margin-bottom:10px"><h2 style="color:var(--navy);font-size:16px">Grupos</h2><button class="btn ghost auto" data-close-wa>Fechar</button></div>
+    <div id="grpList"></div>
+  </div>
+</div>
+
+<div class="modal" id="mDetail"><div class="sheet" id="detailBody"></div></div>
+<div class="modal" id="mEdit"><div class="sheet">
+  <h2 style="color:var(--navy);margin-bottom:12px;font-size:16px">Editar dados pessoais</h2>
+  <div class="field"><label>Nome</label><input id="eName" maxlength="80"></div>
+  <div class="field"><label>E-mail</label><input id="eEmail" type="email" maxlength="60"></div>
+  <div class="field"><label>Telefone</label><input id="ePhone" maxlength="16"></div>
+  <div class="grid2"><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="btnSaveProfile">Salvar</button></div>
+</div></div>
+<div class="modal" id="mPass"><div class="sheet">
+  <h2 style="color:var(--navy);margin-bottom:12px;font-size:16px">Alterar senha</h2>
+  <div class="field"><label>Senha atual</label><input id="pOld" type="password" maxlength="8"></div>
+  <div class="field"><label>Nova senha (8 caracteres)</label><input id="pNew" type="password" maxlength="8"></div>
+  <div class="field"><label>Confirmar nova senha</label><input id="pNew2" type="password" maxlength="8"></div>
+  <div class="grid2"><button class="btn ghost" data-close>Cancelar</button><button class="btn" id="btnSavePass">Salvar</button></div>
+</div></div>
+<div class="modal" id="mRef"><div class="sheet">
+  <h2 style="color:var(--navy);margin-bottom:12px;font-size:16px">Link de indicação</h2>
+  <div class="field"><label>Seu link</label><input id="refLink" readonly></div>
+  <div class="grid2"><button class="btn ghost" data-close>Fechar</button><button class="btn" id="btnCopyRef">Copiar link</button></div>
+</div></div>
+<div class="modal" id="mReceipt"><div class="sheet">
+  <h2 style="color:var(--navy);margin-bottom:12px;font-size:16px">Comprovante</h2>
+  <div class="pay-box" id="receiptBox"></div>
+  <div style="margin-top:12px"><button class="btn ghost" data-close>Fechar</button></div>
+</div></div>
+<div class="modal" id="mInfo"><div class="sheet"><h2 id="infoTitle" style="color:var(--navy);margin-bottom:10px;font-size:16px"></h2><div id="infoBody" class="muted" style="line-height:1.6;font-size:13px;white-space:pre-wrap"></div><div style="margin-top:14px"><button class="btn" data-close>Fechar</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<!-- TELA DE BLOQUEIO PERSISTENTE -->
+<div id="lockScreen" style="position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#0b1f3a,#1e3a8a);color:#fff;display:none;align-items:center;justify-content:center;padding:20px;text-align:center">
+  <div style="background:#fff;color:#0f172a;width:100%;max-width:400px;border-radius:20px;padding:24px 20px;box-shadow:0 20px 50px rgba(0,0,0,.45)">
+    <h2 style="color:#dc2626;margin-bottom:6px;font-size:20px">Conta em Tela de Bloqueio</h2>
+    <p id="lockMsg" style="font-size:13px;color:#475569;margin-bottom:14px">
+      Você saiu do 1º lugar da fila. Para liberar seu acesso, pague <b>5 créditos (R$ 5,00)</b> e aguarde a aprovação do administrador.
+    </p>
+    <div id="lockQrBox" style="border:1px dashed #cbd5e1;border-radius:12px;padding:12px;margin-bottom:14px;background:#f8fafc"></div>
+    <div id="lockStatus" style="font-size:12.5px;font-weight:700;color:#d97706;margin-bottom:12px"></div>
+    <button id="btnPayLock" style="background:#16a34a;color:#fff;border:0;border-radius:10px;padding:12px;width:100%;font-weight:700;cursor:pointer;margin-bottom:8px">
+      Paguei os 5 créditos (Solicitar liberação)
+    </button>
+    <button id="btnCheckLock" style="background:#e2e8f0;color:#0f172a;border:0;border-radius:10px;padding:10px;width:100%;font-weight:600;cursor:pointer">
+      Verificar se o Admin já liberou
+    </button>
+  </div>
+</div>
+
+<script>
+const KEY='autoclub_v3', SESS='autoclub_session', LIMIT=15, SITE='https://seusite.com';
+const QUEUE_KEY='autoclub_queue_v1', LOCK_KEY='autoclub_lock_v1', QR_KEY='autoclub_qrcode_v1', QR_LOCK_KEY='autoclub_qrcode_lock_v1', LOCK_FEE=5;
+const VEH_KEY='autoclub_vehicles_v1', NOTIF_KEY='autoclub_notifications_v1';
+const GROUPS=[
+ {name:'Grupo 1',desc:'Avisos e novidades',url:'https://chat.whatsapp.com/SEU_LINK_1'},
+ {name:'Grupo 2',desc:'Suporte e dúvidas',url:'https://chat.whatsapp.com/SEU_LINK_2'},
+ {name:'Grupo 3',desc:'Comunidade',url:'https://chat.whatsapp.com/SEU_LINK_3'},
+ {name:'Grupo de comprovantes',desc:'Envie seus comprovantes',url:'https://chat.whatsapp.com/SEU_LINK_COMPROVANTE'}
+];
+const DEFAULT_CARS=[
+ {id:'golf',name:'Volkswagen Golf GTI',model:'Hatch 2023',cat:'Esportivo',price:5,img:'https://images.unsplash.com/photo-1590362891991-f776e747a588?w=800',desc:'Hatch esportivo compacto, ágil e econômico no dia a dia.'},
+ {id:'compass',name:'Jeep Compass Limited',model:'SUV 2023',cat:'SUV',price:5,img:'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?w=800',desc:'SUV familiar com tração e conforto para viagens longas.'},
+ {id:'macan',name:'Porsche Macan S',model:'SUV 2023',cat:'SUV',price:10,img:'https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?w=800',desc:'SUV esportivo com suspensão adaptativa e interior de luxo.'},
+ {id:'sedan',name:'Mercedes Classe C',model:'Sedã 2024',cat:'Sedãs',price:10,img:'https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?w=800',desc:'Sedã executivo com conforto, tecnologia embarcada e acabamento refinado.'},
+ {id:'e-tron',name:'Audi e-tron GT',model:'Elétrico 2024',cat:'Elétrico',price:10,img:'https://images.unsplash.com/photo-1603584173870-7f23fdae1b7a?w=800',desc:'Grand turismo 100% elétrico com tração integral e carregamento rápido.'},
+ {id:'m4',name:'BMW M4 Competition',model:'Coupé 2024',cat:'Esportivo',price:15,img:'https://images.unsplash.com/photo-1617814076367-b759c7d7e738?w=800',desc:'Coupé esportivo de alta performance, motor de seis cilindros em linha.'},
+ {id:'taycan',name:'Porsche Taycan',model:'Elétrico 2024',cat:'Elétrico',price:15,img:'https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?w=800',desc:'Sedã elétrico de alto desempenho, com autonomia e aceleração de nível superior.'},
+ {id:'911',name:'Porsche 911 Carrera S',model:'Esportivo 2024',cat:'Esportivo',price:15,img:'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800',desc:'Ícone esportivo de dois lugares, motor traseiro e câmbio de precisão.'}
+];
+const CATS=['Todos','Esportivo','Elétrico','SUV','Sedãs'];
+const LEGAL={
+ terms:['Termos de uso',
+ `1. Natureza do serviço\nO AutoClub é um aplicativo de simulação de aluguel de veículos. Todos os saldos, valores em R$ e créditos são fictícios, não têm valor monetário, não podem ser sacados, transferidos ou convertidos em dinheiro, e não representam investimento, rendimento ou produto financeiro.\n\n2. Cadastro\nVocê deve fornecer dados verdadeiros, incluindo CPF válido e de sua titularidade. É proibido criar contas em nome de terceiros ou com dados falsos. A senha deve ter 8 caracteres e é de uso pessoal.\n\n3. Limite de uso\nCada conta pode simular aluguéis até o limite diário de R$ 15,00, somando todas as simulações do dia. O limite é reiniciado à meia-noite, no horário de referência do sistema.\n\n4. Comunidades e comprovantes\nOs links de grupos de WhatsApp são canais de comunicação. Comprovantes enviados são analisados pela administração. O AutoClub não recebe nem repassa pagamentos por meio deste aplicativo.\n\n5. Proibições\nÉ vedado usar o aplicativo para captar pessoas com promessa de ganho, recrutar participantes com base em indicações remuneradas, criar filas de espera com cobrança ou pagamento a participantes, fraudar o limite ou tentar acessar contas de terceiros.\n\n6. Suspensão e encerramento\nA administração pode suspender contas que descumpram estes termos ou que apresentem dados falsos, sem aviso prévio.\n\n7. Alterações\nEstes termos podem ser atualizados. O uso continuado após a atualização significa aceite da nova versão.\n\n8. Foro\nFica eleito o foro da comarca do domicílio do usuário, conforme o Código de Defesa do Consumidor.`],
+ privacy:['Política de privacidade',
+ `1. Dados coletados\nNome completo, e-mail, CPF, telefone e a senha fornecidos no cadastro, além das informações de uso do simulador, como compras simuladas e histórico.\n\n2. Finalidade\nOs dados são usados para criar e manter sua conta, prevenir fraudes e duplicidade de cadastro, aplicar o limite diário e prestar suporte.\n\n3. Armazenamento\nNeste protótipo, os dados ficam salvos apenas no navegador do aparelho em que você usa o aplicativo. Em uma versão online, os dados seriam guardados em servidor.\n\n4. Compartilhamento\nNão vendemos seus dados. Podemos compartilhar informações quando exigido por lei ou ordem judicial.\n\n5. Seus direitos\nVocê pode, a qualquer momento, consultar, corrigir, pedir a exclusão dos seus dados e revogar consentimentos, conforme a Lei Geral de Proteção de Dados (LGPD).\n\n6. Segurança\nAdotamos medidas técnicas para proteger suas informações, como validação de CPF e de senha no cadastro.`],
+ cookies:['Política de cookies',
+ `1. O que são\nCookies e armazenamento local são pequenos arquivos ou registros guardados no seu navegador.\n\n2. Como usamos\nO AutoClub usa armazenamento local (localStorage) para manter sua sessão, salvar seu saldo simulado, histórico e preferências de interface.\n\n3. Controle\nVocê pode apagar esses dados pelas configurações do navegador ou pelo botão "Resetar dados locais" no app.\n\n4. Consentimento\nAo cadastrar-se, você declara ter lido esta política.`]
+};
+
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmt=v=>'R$ '+Number(v).toFixed(2).replace('.',',');
+const fmtDate=ts=>new Date(ts).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const readLS=(k,f)=>{try{const v=JSON.parse(localStorage.getItem(k));return v===null||v===undefined?f:v}catch{return f}};
+const ICON={
+ cart:'<svg class="i" viewBox="0 0 24 24"><path d="M5 17h14M3 13l2-6h14l2 6v4H3z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>',
+ bell:'<svg class="i" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>'
+};
+
+function getCars(){
+  const saved=readLS(VEH_KEY,null);
+  if(!Array.isArray(saved)||!saved.length)return DEFAULT_CARS.slice().sort((a,b)=>a.price-b.price);
+  return saved.map((v,i)=>({
+    id:v.id||('veh-'+i),
+    name:v.name||'Veículo',
+    model:v.model||(v.kind||'Veículo'),
+    cat:v.cat||'Esportivo',
+    price:Number(v.price||0),
+    cost:Number(v.cost||0),
+    img:v.photo||v.img||DEFAULT_CARS[i%DEFAULT_CARS.length].img,
+    desc:v.desc||v.description||''
+  })).sort((a,b)=>a.price-b.price);
+}
+const CAR_BY=id=>getCars().find(c=>c.id===id);
+
+function cpfValido(c){
+  c=String(c).replace(/\D/g,'');
+  if(c.length!==11||/^(\d)\1{10}$/.test(c))return false;
+  for(let t=9;t<11;t++){let s=0;for(let i=0;i<t;i++)s+=+c[i]*(t+1-i);const d=((s*10)%11)%10;if(d!==+c[t])return false}
+  return true;
+}
+function maskCpf(v){v=v.replace(/\D/g,'').slice(0,11);return v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')}
+
+let DB=loadDB(), S=null;
+function defaults(){return{balance:100,purchases:[],tx:[],settings:{notif:true,compact:true,biometric:false}}}
+function loadDB(){try{return JSON.parse(localStorage.getItem(KEY))||{users:{}}}catch(e){return{users:{}}}}
+function saveDB(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('Não foi possível salvar','err')}}
+function currentUser(){const id=localStorage.getItem(SESS);return id&&DB.users[id]?id:null}
+function U(){return DB.users[currentUser()]}
+function persist(){saveDB()}
+
+function toast(msg,kind){const t=$('#toast');t.textContent=msg;t.className='toast on'+(kind==='err'?' err':'');clearTimeout(t._h);t._h=setTimeout(()=>t.className='toast',2600)}
+
+/* BLOQUEIO PERSISTENTE */
+function checkLockScreen(){
+  const u=U(); const scr=document.getElementById('lockScreen');
+  if(!u){scr.style.display='none';return false}
+  const locks=readLS(LOCK_KEY,[]);
+  const myLock=locks.find(l=>l.userEmail===u.email && l.status!=='aprovado');
+  if(!myLock){scr.style.display='none';return false}
+
+  scr.style.display='flex';
+  const qrCfg=readLS(QR_LOCK_KEY,null);
+  const qrBox=document.getElementById('lockQrBox');
+  if(qrCfg && qrCfg.url){
+    const imgSrc=qrCfg.mode==='link'
+      ? `https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=${encodeURIComponent(qrCfg.url)}`
+      : qrCfg.url;
+    qrBox.innerHTML=`<img src="${esc(imgSrc)}" style="max-width:190px;max-height:190px;border-radius:8px;display:block;margin:0 auto 8px"><div style="font-size:12px;color:#475569">${esc(qrCfg.note||'')}</div>`;
+  } else {
+    qrBox.innerHTML='<span style="font-size:12px;color:#64748b">QR Code de bloqueio ainda não configurado pelo Admin.</span>';
+  }
+
+  const st=document.getElementById('lockStatus');
+  const btnPay=document.getElementById('btnPayLock');
+  if(myLock.status==='aguardando_aprovacao'){
+    st.textContent='Pagamento enviado! Aguardando aprovação do Admin.';
+    st.style.color='#1565d8';
+    btnPay.disabled=true;
+    btnPay.style.opacity='0.6';
+  } else {
+    st.textContent='Aguardando pagamento de R$ 5,00 (5 créditos).';
+    st.style.color='#d97706';
+    btnPay.disabled=false;
+    btnPay.style.opacity='1';
+  }
+  return true;
+}
+
+document.getElementById('btnPayLock').onclick=()=>{
+  const u=U(); if(!u)return;
+  if(u.balance<LOCK_FEE){toast('Saldo insuficiente para pagar os 5 créditos.','err');return}
+  const locks=readLS(LOCK_KEY,[]);
+  const myLock=locks.find(l=>l.userEmail===u.email && l.status!=='aprovado');
+  if(!myLock)return;
+  u.balance-=LOCK_FEE;
+  addTx('lock_fee','Pagamento tela de bloqueio (5 créditos)',-LOCK_FEE);
+  myLock.paid=true;
+  myLock.paidAmount=LOCK_FEE;
+  myLock.paidAt=new Date().toLocaleString('pt-BR');
+  myLock.status='aguardando_aprovacao';
+  persist();
+  localStorage.setItem(LOCK_KEY,JSON.stringify(locks));
+  renderAll();
+  checkLockScreen();
+  toast('Solicitação enviada ao Admin!');
+};
+
+document.getElementById('btnCheckLock').onclick=()=>{
+  DB=loadDB();
+  if(!checkLockScreen()){renderAll();toast('Sua conta foi liberada pelo Admin!')}
+  else toast('Ainda aguardando aprovação do Admin.','err');
+};
+
+/* LOGIN / CADASTRO */
+function showAuth(){$('#auth').classList.add('on');$('#app').style.display='none';$('#bottomNav').style.display='none';$('#waFab').style.display='none';$('#aiFab').style.display='none';document.getElementById('lockScreen').style.display='none'}
+function showApp(){$('#auth').classList.remove('on');$('#app').style.display='flex';$('#bottomNav').style.display='flex';$('#waFab').style.display='grid';$('#aiFab').style.display='grid';renderAll();checkLockScreen()}
+function authErr(m){const b=$('#authErr');b.textContent=m;b.classList.add('on')}
+function authClear(){$('#authErr').classList.remove('on')}
+function setTab(t){
+  const login=t==='login';
+  $('#tabLogin').classList.toggle('on',login);$('#tabSignup').classList.toggle('on',!login);
+  $('#formLogin').style.display=login?'block':'none';$('#formSignup').style.display=login?'none':'block';authClear();
+}
+$('#tabLogin').onclick=()=>setTab('login');
+$('#tabSignup').onclick=()=>setTab('signup');
+
+function hashPass(p){let h=5381;for(const c of p)h=((h<<5)+h+c.charCodeAt(0))|0;return 'h'+(h>>>0).toString(36)}
+
+$('#btnLogin').onclick=()=>{
+  authClear();
+  const em=$('#lEmail').value.trim().toLowerCase(), pw=$('#lPass').value;
+  const u=Object.values(DB.users).find(x=>x.email===em);
+  if(!u||u.pass!==hashPass(pw)){authErr('E-mail ou senha incorretos');return}
+  u.passRaw=pw; saveDB();
+  localStorage.setItem(SESS,u.id); S=u; showApp(); toast('Bem-vindo de volta');
+};
+$('#btnForgot').onclick=()=>toast('Recuperação de senha depende de servidor de e-mail. Fale com o suporte.','err');
+
+let legalSeen={terms:false,privacy:false,cookies:false}, legalCur=null;
+$$('[data-legal]').forEach(a=>a.onclick=()=>openLegal(a.dataset.legal));
+function openLegal(k){legalCur=k;$('#legalTitle').textContent=LEGAL[k][0];$('#legalBody').textContent=LEGAL[k][1];$('#legal').classList.add('on')}
+$('#btnLegalRead').onclick=()=>{
+  legalSeen[legalCur]=true;$('#legal').classList.remove('on');
+  const box={terms:'cTerms',privacy:'cPriv',cookies:'cCookie'}[legalCur];
+  $('#'+box).disabled=false;$('#'+box).checked=true;updateSignupBtn();
+};
+['cTerms','cPriv','cCookie'].forEach(id=>$('#'+id).addEventListener('change',e=>{if(!e.target.checked)e.target.checked=true}));
+function updateSignupBtn(){const ok=$('#cTerms').checked&&$('#cPriv').checked&&$('#cCookie').checked;$('#btnSignup').disabled=!ok}
+
+$('#sCpf').addEventListener('input',e=>{e.target.value=maskCpf(e.target.value);
+  const m=$('#mCpf'), ok=e.target.value.replace(/\D/g,'').length<11||cpfValido(e.target.value);
+  m.textContent=ok?'':'CPF inválido';$('#fCpf').classList.toggle('err',!ok)});
+$('#sPhone').addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'').slice(0,11);
+  e.target.value=d.length>10?d.replace(/(\d{2})(\d{5})(\d{0,4})/,'($1) $2-$3'):d.replace(/(\d{2})(\d{0,4})/,'($1) $2').replace(/\)\s$/,')')});
+
+$('#btnSignup').onclick=()=>{
+  authClear();
+  const name=$('#sName').value.trim(), em=$('#sEmail').value.trim().toLowerCase(), cpf=$('#sCpf').value.replace(/\D/g,''), ph=$('#sPhone').value.replace(/\D/g,''), p1=$('#sPass').value, p2=$('#sPass2').value;
+  if(name.split(' ').filter(Boolean).length<2){authErr('Informe o nome completo');return}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){authErr('E-mail inválido');return}
+  if(!cpfValido(cpf)){authErr('CPF inválido. Use um CPF real, com dígitos verificadores corretos');return}
+  if(Object.values(DB.users).some(u=>u.cpf===cpf)){authErr('Este CPF já possui cadastro');return}
+  if(Object.values(DB.users).some(u=>u.email===em)){authErr('Este e-mail já possui cadastro');return}
+  if(ph.length<10){authErr('Telefone inválido');return}
+  if(!/^.{8}$/.test(p1)){authErr('A senha precisa ter exatamente 8 caracteres');return}
+  if(p1!==p2){authErr('As senhas não conferem');return}
+  const id='AC-'+Math.floor(10000+Math.random()*89999);
+  DB.users[id]=Object.assign(defaults(),{id,name,email:em,cpf,phone:ph,pass:hashPass(p1),passRaw:p1,created:Date.now()});
+  saveDB(); localStorage.setItem(SESS,id); S=DB.users[id]; showApp(); toast('Conta criada com sucesso');
+};
+
+/* REGRAS DO APP */
+function spentToday(){const t=today();return U().purchases.filter(p=>p.day===t).reduce((a,p)=>a+p.price,0)}
+function addTx(type,label,value){U().tx.unshift({type,label,value,ts:Date.now()})}
+function canBuy(car){const rest=LIMIT-spentToday();return car.price<=rest+1e-9 && U().balance>=car.price}
+
+function buyCar(id){
+  if(checkLockScreen())return;
+  const car=CAR_BY(id), u=U(); if(!car||!u)return;
+  const rest=LIMIT-spentToday();
+  if(car.price>rest+1e-9){toast(`Limite diário excedido. Restam ${fmt(Math.max(0,rest))} hoje.`,'err');return}
+  if(u.balance<car.price){toast('Saldo insuficiente','err');return}
+  u.balance-=car.price;
+  u.purchases.unshift({id:'P'+Date.now(),carId:car.id,name:car.name,img:car.img,price:car.price,ts:Date.now(),day:today(),status:'Alugado'});
+  addTx('purchase',`Aluguel ${car.name}`,-car.price);
+
+  const q=readLS(QUEUE_KEY,[]);
+  if(q.length>=1){
+    const first=q.shift();
+    const locks=readLS(LOCK_KEY,[]);
+    if(!locks.some(l=>l.userEmail===first.userEmail && l.status!=='aprovado')){
+      locks.unshift({
+        id:'BLK-'+Date.now().toString().slice(-5),
+        userEmail:first.userEmail,
+        userName:first.userName,
+        car:first.car,
+        fee:LOCK_FEE,
+        paid:false,
+        status:'pendente_pagamento',
+        createdAt:new Date().toLocaleString('pt-BR')
+      });
+      localStorage.setItem(LOCK_KEY,JSON.stringify(locks));
+    }
+  }
+  q.push({id:'Q-'+Date.now().toString().slice(-5),userEmail:u.email,userName:u.name,car:car.name,status:'na_fila',createdAt:new Date().toLocaleString('pt-BR')});
+  localStorage.setItem(QUEUE_KEY,JSON.stringify(q));
+
+  persist(); renderAll(); checkLockScreen(); toast(`${car.name} alugado e adicionado à fila!`);
+}
+
+function renderAll(){if(!currentUser())return;renderHome();renderCars();renderWallet();renderHistory();renderProfile();renderSettings()}
+
+function renderHome(){
+  const u=U(), cars=getCars();
+  $('#greet').textContent='Olá, '+u.name.split(' ')[0];
+  $('#homeBal').textContent=fmt(u.balance);
+  $('#stActive').textContent=u.purchases.length;
+  const sp=spentToday(), rest=Math.max(0,LIMIT-sp);
+  $('#stToday').textContent=fmt(sp);
+  $('#limitTxt').textContent=fmt(rest)+' de '+fmt(LIMIT);
+  $('#limitBarHome').style.width=Math.min(100,sp/LIMIT*100)+'%';
+  $('#limitMsg').textContent=sp>=LIMIT?'Limite do dia atingido. Libera amanhã.':'Você ainda pode alugar até '+fmt(rest)+' hoje.';
+  $('#featured').innerHTML=cars.slice(0,5).map(c=>`<div class="car"><div class="ph" style="background-image:url('${esc(c.img)}')"></div><div class="body"><h3>${esc(c.name)}</h3><div class="price">${fmt(c.price)} / dia</div><div class="acts"><button class="btn ghost" data-detail="${esc(c.id)}">Detalhes</button></div></div></div>`).join('');
+  const adminNotifs=readLS(NOTIF_KEY,[]).filter(n=>n.target==='Todos').map(n=>({t:n.title,d:n.msg}));
+  const notices=[
+    ...adminNotifs,
+    {t:'Limite diário',d:'Você pode alugar até R$ 15,00 por dia. O limite renova à meia-noite.'},
+    {t:'Aviso',d:'Todos os valores são fictícios e sem valor monetário real.'}
+  ];
+  $('#notices').innerHTML=notices.map(n=>`<div class="li"><span class="ico">${ICON.bell}</span><div class="t"><b>${esc(n.t)}</b><div class="muted">${esc(n.d)}</div></div></div>`).join('');
+}
+
+let catSel='Todos', qSel='';
+function renderCars(){
+  $('#cats').innerHTML=CATS.map(c=>`<button class="chip ${c===catSel?'on':''}" data-cat="${c}">${c}</button>`).join('');
+  const list=getCars().filter(c=>(catSel==='Todos'||c.cat===catSel)&&(c.name+' '+c.model+' '+c.cat+' '+c.desc).toLowerCase().includes(qSel));
+  $('#carGrid').innerHTML=list.length?list.map(c=>{
+    const ok=canBuy(c);
+    return `<div class="car"><div class="ph" style="background-image:url('${esc(c.img)}')"></div><div class="body">
+      <div class="row"><h3>${esc(c.name)}</h3><span class="tag">${esc(c.cat)}</span></div>
+      <div class="muted">${esc(c.model)}</div>
+      <div class="price">${fmt(c.price)} / dia</div>
+      <div class="acts"><button class="btn ghost" data-detail="${esc(c.id)}">Detalhes</button><button class="btn" data-buy="${esc(c.id)}" ${ok?'':'disabled'}>${ok?'Alugar':'Indisponível'}</button></div>
+    </div></div>`}).join(''):'<div class="empty">Nenhum veículo encontrado.</div>';
+}
+
+function txRow(t){
+  const icon=t.type==='purchase'?ICON.cart:ICON.bell;
+  return `<div class="li"><span class="ico">${icon}</span><div class="t"><b>${esc(t.label)}</b><div class="muted">${fmtDate(t.ts)}</div></div><div class="v ${t.value>0?'pos':'neg'}">${t.value>0?'+':''}${fmt(t.value)}</div></div>`;
+}
+function renderWallet(){
+  const u=U();
+  $('#walBal').textContent=fmt(u.balance);
+  const recv=u.tx.filter(t=>t.value>0).reduce((a,t)=>a+t.value,0);
+  const used=u.tx.filter(t=>t.value<0).reduce((a,t)=>a-t.value,0);
+  $('#recv').textContent=fmt(recv); $('#used').textContent=fmt(used);
+  $('#statement').innerHTML=u.tx.length?u.tx.slice(0,30).map(txRow).join(''):'<div class="empty">Nenhuma movimentação ainda.</div>';
+}
+
+let hFilter='all', hQ='';
+function vehRow(p){return `<div class="li"><span class="ico"><span style="width:32px;height:32px;border-radius:9px;background:#cbd5e1;background-image:url('${esc(p.img)}');background-size:cover;background-position:center;display:block"></span></span><div class="t"><b>${esc(p.name)}</b><div class="muted">${fmtDate(p.ts)} · ${fmt(p.price)}/dia</div></div><span class="tag ok">${esc(p.status)}</span></div>`}
+function renderHistory(){
+  const u=U();
+  $('#hfilters').innerHTML=[['all','Todos'],['vehicles','Veículos alugados'],['tx','Movimentações']].map(([k,l])=>`<button class="chip ${k===hFilter?'on':''}" data-hf="${k}">${l}</button>`).join('');
+  const veh=u.purchases.filter(p=>p.name.toLowerCase().includes(hQ));
+  const tx=u.tx.filter(t=>t.label.toLowerCase().includes(hQ));
+  let html='';
+  if(hFilter==='all'||hFilter==='vehicles') html+=veh.map(vehRow).join('');
+  if(hFilter==='all'||hFilter==='tx') html+=tx.map(txRow).join('');
+  $('#histList').innerHTML=html||'<div class="empty">Nenhum registro encontrado.</div>';
+}
+
+function renderProfile(){
+  const u=U(), n=u.name;
+  $('#avatar').textContent=n.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();
+  $('#pName').textContent=n; $('#pEmail').textContent=u.email; $('#pId').textContent=u.id;
+  $('#pBal').textContent=fmt(u.balance);
+}
+function renderSettings(){
+  const u=U(); if(!u)return;
+  const items=[['notif','Notificações'],['compact','Interface compacta'],['biometric','Desbloqueio por PIN']];
+  $('#setList').innerHTML=items.map(([k,l])=>`<div class="li" data-set="${k}"><div class="t"><b>${l}</b></div><span class="toggle ${u.settings[k]?'on':''}"></span></div>`).join('');
+  document.body.style.fontSize=u.settings.compact?'13px':'';
+}
+
+function renderGroups(){
+  $('#grpList').innerHTML=GROUPS.map(g=>`<a class="grp" href="${esc(g.url)}" target="_blank" rel="noopener" data-grp><div><b>${esc(g.name)}</b><div class="muted">${esc(g.desc)}</div></div><span>Abrir ›</span></a>`).join('');
+  $('#refLink').value=SITE+'/cadastro?ref='+(U()?U().id:'');
+  $('#receiptBox').innerHTML='Envie o comprovante do seu pagamento no grupo <b>Grupo de comprovantes</b> pelo botão do WhatsApp. Este aplicativo não processa pagamentos reais.';
+}
+$('#grpList').addEventListener('click',e=>{
+  const a=e.target.closest('a[data-grp]');
+  if(!a)return;
+  if(Date.now()-(window._waOpenAt||0)<500){e.preventDefault();return}
+  window._waOpenAt=0;
+});
+
+function showScreen(name){
+  const target=$('#s-'+name); if(!target)return;
+  $$('.screen').forEach(s=>s.classList.remove('on'));
+  target.classList.add('on');
+  $$('#bottomNav button').forEach(b=>b.classList.toggle('on',b.dataset.go===name));
+  window.scrollTo({top:0,behavior:'smooth'});
+  renderAll();
+}
+
+function openDetail(id){
+  const c=CAR_BY(id); if(!c)return;
+  const rest=Math.max(0,LIMIT-spentToday()), ok=canBuy(c);
+  const qrCfg=readLS(QR_KEY,null);
+  let qrHtml='';
+  if(qrCfg && qrCfg.url){
+    const imgSrc=qrCfg.mode==='link'
+      ? `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(qrCfg.url)}`
+      : qrCfg.url;
+    qrHtml=`<div class="card" style="text-align:center"><div class="muted" style="margin-bottom:6px">QR Code de créditos</div><img src="${esc(imgSrc)}" style="max-width:160px;max-height:160px;border-radius:8px;margin:0 auto"><div class="muted" style="margin-top:6px">${esc(qrCfg.note||'')}</div></div>`;
+  }
+  $('#detailBody').innerHTML=`<div class="big" style="background-image:url('${esc(c.img)}');background-size:cover;background-position:center;background-color:#1e293b"></div>
+    <div class="row"><h2 style="color:var(--navy);font-size:17px">${esc(c.name)}</h2><span class="tag">${esc(c.cat)}</span></div>
+    <div class="muted" style="margin:3px 0 10px">${esc(c.model)}</div>
+    <p style="line-height:1.6;font-size:13px;margin-bottom:12px">${esc(c.desc)}</p>
+    <div class="card"><div class="row"><span>Valor diário</span><b>${fmt(c.price)}</b></div>
+    <div class="row" style="margin-top:6px"><span>Limite restante hoje</span><b>${fmt(rest)}</b></div></div>
+    ${qrHtml}
+    <div class="grid2"><button class="btn ghost" data-close>Fechar</button><button class="btn" data-buy="${esc(c.id)}" ${ok?'':'disabled'}>${ok?'Alugar':'Indisponível'}</button></div>`;
+  $('#mDetail').classList.add('on');
+}
+
+const INFO={
+  help:['Ajuda e suporte','Dúvidas sobre o limite: você pode alugar até R$ 15,00 por dia somando todas as simulações, com renovação à meia-noite. Para falar com o suporte, use o botão do WhatsApp.'],
+  about:['Sobre o AutoClub','Versão 1.2. Simulador de aluguel de veículos com saldo fictício. Dados salvos apenas neste aparelho.']
+};
+function openInfo(k){$('#infoTitle').textContent=INFO[k][0];$('#infoBody').textContent=INFO[k][1];$('#mInfo').classList.add('on')}
+function openEdit(){const u=U();$('#eName').value=u.name;$('#eEmail').value=u.email;$('#ePhone').value=u.phone||'';$('#mEdit').classList.add('on')}
+
+function makeFloating(id, onTap){
+  const el=document.getElementById(id);
+  if(!el)return;
+  const KEY_POS='pos_'+id;
+  let pos=null;
+  try{pos=JSON.parse(localStorage.getItem(KEY_POS))}catch(e){}
+  if(pos){el.style.left=pos.x+'px';el.style.top=pos.y+'px';el.style.right='auto';el.style.bottom='auto'}
+  let down=false, moved=false, sx=0, sy=0, ox=0, oy=0;
+  const pt=e=>e.touches?e.touches[0]:e;
+  const start=e=>{
+    const p=pt(e), r=el.getBoundingClientRect();
+    down=true; moved=false; sx=p.clientX; sy=p.clientY; ox=r.left; oy=r.top;
+    el.style.left=ox+'px'; el.style.top=oy+'px'; el.style.right='auto'; el.style.bottom='auto';
+  };
+  const move=e=>{
+    if(!down)return;
+    const p=pt(e), dx=p.clientX-sx, dy=p.clientY-sy;
+    if(!moved && Math.hypot(dx,dy)<8)return;
+    moved=true;
+    if(e.cancelable)e.preventDefault();
+    el.style.left=Math.max(0,Math.min(innerWidth-el.offsetWidth,ox+dx))+'px';
+    el.style.top=Math.max(0,Math.min(innerHeight-el.offsetHeight,oy+dy))+'px';
+  };
+  const end=()=>{
+    if(!down)return;
+    down=false;
+    if(moved)localStorage.setItem(KEY_POS,JSON.stringify({x:parseFloat(el.style.left),y:parseFloat(el.style.top)}));
+    else onTap();
+  };
+  el.addEventListener('mousedown',start);
+  el.addEventListener('touchstart',start,{passive:true});
+  window.addEventListener('mousemove',move);
+  window.addEventListener('touchmove',move,{passive:false});
+  window.addEventListener('mouseup',end);
+  window.addEventListener('touchend',end);
+}
+makeFloating('waFab',()=>{renderGroups();window._waOpenAt=Date.now();$('#waPanel').classList.add('on')});
+makeFloating('aiFab',()=>openAI());
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-open],[data-go],[data-set],[data-cat],[data-hf],[data-detail],[data-buy],[data-close],[data-close-wa]');
+  if(!t)return;
+  if(t.hasAttribute('data-close')){t.closest('.modal').classList.remove('on');return}
+  if(t.hasAttribute('data-close-wa')){$('#waPanel').classList.remove('on');return}
+  if(t.dataset.go){showScreen(t.dataset.go);return}
+  if(t.id==='btnSettings'){showScreen('settings');return}
+  if(t.dataset.buy){buyCar(t.dataset.buy);if($('#mDetail').classList.contains('on'))openDetail(t.dataset.buy);return}
+  if(t.dataset.detail){openDetail(t.dataset.detail);return}
+  if(t.dataset.cat){catSel=t.dataset.cat;renderCars();return}
+  if(t.dataset.hf){hFilter=t.dataset.hf;renderHistory();return}
+  if(t.dataset.set){const u=U();u.settings[t.dataset.set]=!u.settings[t.dataset.set];persist();renderSettings();return}
+  if(t.dataset.open==='editProfile'){openEdit();return}
+  if(t.dataset.open==='password'){$('#pOld').value='';$('#pNew').value='';$('#pNew2').value='';$('#mPass').classList.add('on');return}
+  if(t.dataset.open==='referral'){renderGroups();$('#mRef').classList.add('on');return}
+  if(t.dataset.open==='receipt'){renderGroups();$('#mReceipt').classList.add('on');return}
+  if(t.dataset.open==='terms'||t.dataset.open==='privacy'||t.dataset.open==='cookies'){openLegal(t.dataset.open);return}
+  if(t.dataset.open&&INFO[t.dataset.open]){openInfo(t.dataset.open);return}
+  if(t.id==='btnSaveProfile'){
+    const n=$('#eName').value.trim(), em=$('#eEmail').value.trim().toLowerCase();
+    if(!n){toast('Informe um nome','err');return}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){toast('E-mail inválido','err');return}
+    const u=U(); u.name=n; u.email=em; u.phone=$('#ePhone').value.trim(); persist();
+    $('#mEdit').classList.remove('on'); renderAll(); toast('Dados atualizados');return;
+  }
+  if(t.id==='btnSavePass'){
+    const o=$('#pOld').value, n1=$('#pNew').value, n2=$('#pNew2').value, u=U();
+    if(hashPass(o)!==u.pass){toast('Senha atual incorreta','err');return}
+    if(!/^.{8}$/.test(n1)){toast('A nova senha precisa ter 8 caracteres','err');return}
+    if(n1!==n2){toast('As senhas não conferem','err');return}
+    u.pass=hashPass(n1); u.passRaw=n1; persist(); $('#mPass').classList.remove('on'); toast('Senha alterada');return;
+  }
+  if(t.id==='btnCopyRef'){const v=$('#refLink').value;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('Link copiado')).catch(()=>{$('#refLink').select();toast('Copie o link manualmente','err')});return}
+  if(t.id==='btnLogout'){if(confirm('Sair da conta?')){localStorage.removeItem(SESS);S=null;showAuth();setTab('login')}return}
+  if(t.id==='btnReset'){if(confirm('Apagar a conta e todos os dados deste aparelho?')){localStorage.removeItem(KEY);localStorage.removeItem(SESS);DB={users:{}};S=null;showAuth();setTab('login');toast('Dados apagados')}return}
+});
+
+$('#q').addEventListener('input',e=>{qSel=e.target.value.trim().toLowerCase();renderCars()});
+$('#hq').addEventListener('input',e=>{hQ=e.target.value.trim().toLowerCase();renderHistory()});
+$$('.modal,#waPanel').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('on')}));
+
+window.addEventListener('storage',e=>{
+  if([VEH_KEY,NOTIF_KEY,LOCK_KEY,QR_KEY,QR_LOCK_KEY,KEY,SESS].includes(e.key)){
+    DB=loadDB();
+    if(currentUser()){S=U();renderAll();checkLockScreen()}
+  }
+});
+
+const AI_KB=[
+ {k:['o que e','sobre o app','Auto Club','autoclub','o que é'],a:['O AutoClub é um simulador de aluguel de veículos com saldo fictício. Nada aqui tem valor monetário real.']},
+ {k:['criar conta','cadastro','cadastrar','registrar'],a:['Na tela inicial, toque em "Cadastrar", preencha nome completo, e-mail, CPF, telefone e uma senha de 8 caracteres.']},
+ {k:['entrar','login','logar','acessar conta','senha'],a:['Use o e-mail e a senha cadastrados na aba "Entrar".']},
+ {k:['carro','carros','veiculo','veículo','catalogo','catálogo','alugar'],a:['Na aba "Carros" você vê o catálogo com valores diários sincronizados com o painel admin.']}
+];
+const AI_FALLBACK=['Não encontrei uma resposta segura para essa dúvida na minha base de conhecimento. Use o botão do WhatsApp para falar com o suporte.'];
+const AI_CHIPS=['O que é o app?','Como criar conta?','Onde vejo os carros?'];
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function aiAnswer(q){const n=norm(q);for(const it of AI_KB)if(it.k.some(k=>n.includes(norm(k))))return it.a[0];return AI_FALLBACK[0]}
+function aiAdd(text,who){const d=document.createElement('div');d.className='ai-m '+who;d.textContent=text;$('#aiMsgs').appendChild(d);$('#aiMsgs').scrollTop=$('#aiMsgs').scrollHeight}
+function aiSend(text){const q=text.trim();if(!q)return;aiAdd(q,'u');setTimeout(()=>aiAdd(aiAnswer(q),'b'),400)}
+function openAI(){const p=$('#aiPanel');if(!$('#aiMsgs').children.length){aiAdd('Olá! Sou o Assistente Auto Club.','b');$('#aiChips').innerHTML=AI_CHIPS.map(c=>`<button type="button" data-chip="${esc(c)}">${esc(c)}</button>`).join('')}p.classList.add('on')}
+$('#aiClose').onclick=()=>$('#aiPanel').classList.remove('on');
+$('#aiChips').addEventListener('click',e=>{const b=e.target.closest('[data-chip]');if(b)aiSend(b.dataset.chip)});
+$('#aiForm').addEventListener('submit',e=>{e.preventDefault();const i=$('#aiIn');aiSend(i.value);i.value=''});
+$('#aiPanel').addEventListener('click',e=>{if(e.target.id==='aiPanel')$('#aiPanel').classList.remove('on')});
+
+if(currentUser()){S=U();showApp()}else{showAuth()}
+</script>
+</body>
+</html>
